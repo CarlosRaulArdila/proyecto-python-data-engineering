@@ -62,6 +62,7 @@ class EspecificacionDag:
     ambiente: str
     rutas_raw: tuple[str, ...]
     etiquetas: tuple[str, ...] = field(default_factory=tuple)
+    transformaciones: bool = False  # tarea transformar_gold (capa Gold con dbt)
 
 
 def descubrir_configuraciones(raiz: Path) -> list[tuple[str, dict]]:
@@ -146,6 +147,7 @@ def especificacion(ruta_config: str, config: dict) -> EspecificacionDag | None:
         ambiente=proyecto.get("entorno", "desarrollo"),
         rutas_raw=(_ruta_bajo_proyecto(rutas["raw"], "raw", dag_id),),
         etiquetas=tuple(orquestacion.get("etiquetas", [])),
+        transformaciones=bool((config.get("transformaciones") or {}).get("seleccion")),
     )
 
 

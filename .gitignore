@@ -25,3 +25,10 @@ logs/
 
 # Tableros generados
 reportes/
+
+# dbt
+transformaciones/.user.yml
+transformaciones/target/
+transformaciones/logs/
+transformaciones/dbt_packages/
+logs/dbt.log

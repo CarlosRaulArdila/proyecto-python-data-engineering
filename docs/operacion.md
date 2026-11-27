@@ -31,6 +31,7 @@ Ejecución local (desde la raíz del proyecto):
 ```bash
 python -m src.migrar             # la primera vez o tras actualizar el código
 python -m src.ejecutar_pipeline
+python -m src.transformar        # capa Gold (dbt)
 ```
 
 En Windows también puede usarse ejecutar_pipeline.bat.

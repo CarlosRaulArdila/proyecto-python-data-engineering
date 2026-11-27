@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: ventas__dim_tienda
+    columns:
+      - name: tienda_key
+        tests: [unique, not_null]
+
+  - name: ventas__dim_producto
+    columns:
+      - name: producto_key
+        tests: [unique, not_null]
+
+  - name: ventas__dim_canal
+    columns:
+      - name: canal_key
+        tests: [unique, not_null]
+
+  - name: ventas__dim_cliente
+    columns:
+      - name: cliente_key
+        tests: [unique, not_null]
+
+  - name: ventas__dim_fecha
+    columns:
+      - name: fecha_key
+        tests: [unique, not_null]
+
+  - name: ventas__fct_pedidos
+    description: "Un pedido por fila (por tienda). importe = cantidad × precio_unitario."
+    columns:
+      - name: pedido_key
+        tests: [unique, not_null]
+      - name: fecha_key
+        tests:
+          - relationships: {to: ref('ventas__dim_fecha'), field: fecha_key}
+      - name: tienda_key
+        tests:
+          - relationships: {to: ref('ventas__dim_tienda'), field: tienda_key}
+      - name: producto_key
+        tests:
+          - relationships: {to: ref('ventas__dim_producto'), field: producto_key}
+      - name: canal_key
+        tests:
+          - relationships: {to: ref('ventas__dim_canal'), field: canal_key}
+      - name: cliente_key
+        tests:
+          - relationships: {to: ref('ventas__dim_cliente'), field: cliente_key}

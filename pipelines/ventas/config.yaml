@@ -129,6 +129,12 @@ orquestacion:
   etiquetas: ["ventas"]
 
 
+# Capa Gold (dbt): modelos de transformaciones/models/ventas.
+# En Airflow se ejecuta como tarea transformar_gold, después de la carga.
+transformaciones:
+  seleccion: "ventas"
+
+
 rutas:
   raw: "data/ventas/raw"
   processed: "data/ventas/processed"

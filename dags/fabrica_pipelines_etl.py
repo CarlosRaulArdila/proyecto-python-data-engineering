@@ -4,7 +4,8 @@ Fábrica de DAG: crea un DAG de Airflow por cada pipeline del proyecto.
 - Descubre config/config.yaml y pipelines/<nombre>/config.yaml (montados
   en el scheduler en ETL_CONFIGS_DIR, por defecto /opt/airflow/proyecto_etl).
 - Cada DAG ejecuta, con la imagen del motor ETL:
-      aplicar_migraciones  >>  ejecutar_pipeline_etl
+      aplicar_migraciones  >>  ejecutar_pipeline_etl  [>>  transformar_gold]
+  (transformar_gold solo si el config.yaml tiene la sección `transformaciones`)
 - Horario, zona horaria, reintentos y conexión se leen de la sección
   `orquestacion` de cada config.yaml (ver etl_fabrica_config.py).
 
@@ -186,6 +187,19 @@ def crear_dag(spec: EspecificacionDag) -> DAG:
         )
 
         aplicar_migraciones >> ejecutar_pipeline
+
+        if spec.transformaciones:
+            # Capa Gold (dbt). Solo corre si la carga terminó bien; si falla,
+            # la carga Silver ya está hecha y no se repite.
+            transformar_gold = DockerOperator(
+                task_id="transformar_gold",
+                command=["python", "-m", "src.transformar"],
+                retries=1,
+                retry_delay=timedelta(minutes=spec.minutos_entre_reintentos),
+                execution_timeout=timedelta(minutes=spec.tiempo_maximo_minutos),
+                **comunes,
+            )
+            ejecutar_pipeline >> transformar_gold
 
     return dag
 

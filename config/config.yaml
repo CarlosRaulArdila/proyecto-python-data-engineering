@@ -204,6 +204,18 @@ orquestacion:
 
 
 # ============================================================
+# CAPA GOLD (dbt)
+# ------------------------------------------------------------
+# Modelos dimensionales de transformaciones/models/hospital,
+# en el esquema gold_hospital. Ejecutar: python -m src.transformar
+# En Airflow: tarea transformar_gold, después de la carga Silver.
+# ============================================================
+
+transformaciones:
+  seleccion: "hospital"
+
+
+# ============================================================
 # RUTAS DEL PROYECTO
 # ============================================================
 

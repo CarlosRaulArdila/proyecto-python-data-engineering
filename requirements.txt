@@ -4,3 +4,5 @@ psycopg2-binary==2.9.13
 python-dotenv==1.2.2
 PyYAML==6.0.3
 openpyxl==3.1.5
+dbt-core==1.12.7
+dbt-postgres==1.11.0

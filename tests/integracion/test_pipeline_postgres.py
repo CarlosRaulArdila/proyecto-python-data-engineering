@@ -460,3 +460,38 @@ def test_vistas_de_operacion_y_tablero(engine, proyecto_temporal, tmp_path):
     salida = tmp_path / "tablero.html"
     resultado = ejecutar("src.tablero", {**entorno, "ETL_TABLERO_SALIDA": str(salida)})
     assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+
+def test_capa_gold_con_dbt(engine, proyecto_temporal):
+
+    entorno, _ = proyecto_temporal
+
+    reiniciar_base(engine)
+    with engine.begin() as conexion:
+        conexion.execute(text("DROP SCHEMA IF EXISTS gold_hospital CASCADE"))
+
+    assert ejecutar("src.migrar").returncode == 0
+    assert ejecutar("src.ejecutar_pipeline", entorno).returncode == 0
+
+    resultado = ejecutar("src.transformar", entorno)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    conteos = dict(consultar(engine, """
+        SELECT 'hechos', count(*) FROM gold_hospital.fct_procedimientos
+        UNION ALL SELECT 'hospitales', count(*) FROM gold_hospital.dim_hospital
+        UNION ALL SELECT 'especialidades', count(*) FROM gold_hospital.dim_especialidad
+    """))
+    assert conteos == {"hechos": 12, "hospitales": 3, "especialidades": 3}
+
+    # Una consulta típica de BI sobre el modelo dimensional
+    por_hospital = dict(consultar(engine, """
+        SELECT h.nombre_hospital, count(*)
+        FROM gold_hospital.fct_procedimientos f
+        JOIN gold_hospital.dim_hospital h USING (hospital_key)
+        GROUP BY 1
+    """))
+    assert por_hospital == {"Hospital 1": 5, "Hospital 2": 3, "Hospital 3": 4}
+
+    # Re-ejecución sin cambios: idempotente
+    assert ejecutar("src.transformar", entorno).returncode == 0
+    assert consultar(engine, "SELECT count(*) FROM gold_hospital.fct_procedimientos")[0][0] == 12

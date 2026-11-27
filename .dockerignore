@@ -15,3 +15,7 @@ tests/
 docs/
 dags/
 _to_delete/
+transformaciones/.user.yml
+transformaciones/target/
+transformaciones/logs/
+transformaciones/dbt_packages/

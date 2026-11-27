@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: silver_hospital
+    description: "Capa Silver cargada por el motor ETL (config/config.yaml)."
+    schema: "{{ var('esquema_hospital') }}"
+    tables:
+      - name: hospital_registros
+        description: "Procedimientos validados, uno por clave de negocio."
+        columns:
+          - name: numero_historia
+          - name: fecha
+          - name: hospital_origen
+          - name: fecha_actualizacion
+            description: "Marca del UPSERT; habilita la carga incremental de los hechos."

@@ -1,0 +1,38 @@
+# ============================================================
+# Capa Gold: modelos dimensionales construidos con dbt sobre la
+# capa Silver que carga el motor ETL (tablas de destino).
+#
+#   models/<dominio>/     un dominio por proyecto del motor
+#   esquema de salida:    gold_<dominio> (macro generate_schema_name)
+#
+# Ejecutar todo:            dbt build
+# Ejecutar un dominio:      dbt build --select hospital
+# Desde el motor:           python -m src.transformar   (usa transformaciones.seleccion)
+# ============================================================
+
+name: "etl_gold"
+version: "1.0.0"
+config-version: 2
+profile: "etl_gold"
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  # Esquema Silver de cada dominio (base_datos.esquema de su config.yaml)
+  esquema_hospital: "public"
+  esquema_ventas: "ventas"
+
+models:
+  etl_gold:
+    +materialized: table
+    hospital:
+      +schema: gold_hospital
+    ventas:
+      +schema: gold_ventas
+
+flags:
+  send_anonymous_usage_stats: false   # sin telemetría hacia dbt Labs

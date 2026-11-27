@@ -3,6 +3,21 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [Sin publicar] - Fase 4: escala
+
+### Añadido
+- **Capa Gold con dbt** (`transformaciones/`, dbt-core 1.12.7 y dbt-postgres 1.11.0):
+  modelos en estrella por dominio, en los esquemas `gold_hospital` y `gold_ventas`.
+  - Hechos incrementales (`delete+insert` por `fecha_actualizacion`) y dimensiones con
+    claves sustitutas `md5`; `dim_fecha` generada a partir de los datos.
+  - Pruebas de datos: `unique`, `not_null`, `relationships`, `accepted_values` y pruebas
+    de negocio en SQL. `dbt build` falla si alguna no se cumple.
+  - `src/transformar.py` (`python -m src.transformar`) y sección `transformaciones` en
+    `config.yaml`.
+  - La fábrica de DAG agrega la tarea `transformar_gold` después de `ejecutar_pipeline_etl`
+    cuando el config tiene `transformaciones`.
+  - Documentación: `docs/capa_gold.md`.
+
 ## [2.1.0] - 2026-11-26 - Fase 3: operación autónoma
 
 ### Eliminado

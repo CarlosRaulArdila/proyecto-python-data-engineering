@@ -38,6 +38,7 @@ COPY --chown=etl:etl src/ ./src/
 COPY --chown=etl:etl config/ ./config/
 COPY --chown=etl:etl sql/ ./sql/
 COPY --chown=etl:etl pipelines/ ./pipelines/
+COPY --chown=etl:etl transformaciones/ ./transformaciones/
 
 RUN mkdir -p data/raw data/processed data/rejected logs \
     && chown -R etl:etl /app
