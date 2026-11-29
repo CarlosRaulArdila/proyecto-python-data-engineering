@@ -33,16 +33,16 @@ models:
         tests: [unique, not_null]
       - name: fecha_key
         tests:
-          - relationships: {to: ref('ventas__dim_fecha'), field: fecha_key}
+          - relationships: {arguments: {to: ref('ventas__dim_fecha'), field: fecha_key}}
       - name: tienda_key
         tests:
-          - relationships: {to: ref('ventas__dim_tienda'), field: tienda_key}
+          - relationships: {arguments: {to: ref('ventas__dim_tienda'), field: tienda_key}}
       - name: producto_key
         tests:
-          - relationships: {to: ref('ventas__dim_producto'), field: producto_key}
+          - relationships: {arguments: {to: ref('ventas__dim_producto'), field: producto_key}}
       - name: canal_key
         tests:
-          - relationships: {to: ref('ventas__dim_canal'), field: canal_key}
+          - relationships: {arguments: {to: ref('ventas__dim_canal'), field: canal_key}}
       - name: cliente_key
         tests:
-          - relationships: {to: ref('ventas__dim_cliente'), field: cliente_key}
+          - relationships: {arguments: {to: ref('ventas__dim_cliente'), field: cliente_key}}

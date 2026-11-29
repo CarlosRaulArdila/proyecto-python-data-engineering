@@ -26,6 +26,7 @@ from src.ingesta import (
     hashes_procesados,
     modo_ingesta,
 )
+from src.seudonimizacion import obtener_clave, seudonimizar_dataframe
 
 logger = logging.getLogger(__name__)
 
@@ -136,6 +137,10 @@ def ejecutar_consolidacion(contexto: dict | None = None) -> dict:
     modo = modo_ingesta(CONFIG)
     pipeline_id = contexto.get("pipeline_id") or CONFIG["pipeline"]["id"]
 
+    # Si hay datos personales, la clave debe existir antes de leer nada
+    seudonimizadas = esquema.seudonimizadas
+    clave = obtener_clave(CONFIG) if seudonimizadas else None
+
     no_configurados = archivos_no_configurados(fuentes, RAW_DIR)
 
     if no_configurados:
@@ -159,6 +164,9 @@ def ejecutar_consolidacion(contexto: dict | None = None) -> dict:
 
     if partes:
         df_consolidado = pd.concat(partes, ignore_index=True)
+        # Seudonimización lo antes posible: ningún archivo intermedio, rechazo ni
+        # tabla guarda el valor en claro.
+        df_consolidado = seudonimizar_dataframe(df_consolidado, seudonimizadas, clave)
     else:
         logger.info("No hay archivos nuevos para procesar.")
         df_consolidado = pd.DataFrame(columns=esquema.nombres)

@@ -67,6 +67,8 @@ ENTORNO_ALERTAS = {
     "ETL_SMTP_USUARIO": "{{ var.value.get('ETL_SMTP_USUARIO', '') }}",
     "ETL_SMTP_CLAVE": "{{ var.value.get('ETL_SMTP_PASSWORD', '') }}",
     "ETL_ALERTA_DESTINATARIOS": "{{ var.value.get('ETL_ALERTA_DESTINATARIOS', '') }}",
+    # Clave HMAC de seudonimización (el nombre contiene "secret": Airflow la oculta)
+    "ETL_SEUDONIMIZACION_SECRET": "{{ var.value.get('ETL_SEUDONIMIZACION_SECRET', '') }}",
 }
 
 

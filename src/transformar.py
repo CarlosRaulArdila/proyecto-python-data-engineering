@@ -37,8 +37,8 @@ def seleccion_configurada(config: dict = CONFIG) -> str | None:
     return seleccion
 
 
-def argumentos_dbt(seleccion: str) -> list[str]:
-    return [
+def argumentos_dbt(seleccion: str, completo: bool = False) -> list[str]:
+    argumentos = [
         "build",
         "--select",
         seleccion,
@@ -49,8 +49,13 @@ def argumentos_dbt(seleccion: str) -> list[str]:
         "--no-use-colors",
     ]
 
+    if completo:
+        argumentos.append("--full-refresh")  # reconstruye también los hechos incrementales
 
-def ejecutar_transformaciones(seleccion: str) -> dict:
+    return argumentos
+
+
+def ejecutar_transformaciones(seleccion: str, completo: bool = False) -> dict:
     """Ejecuta dbt build y devuelve un resumen. Lanza RuntimeError si algo falla."""
 
     # Carga .env (DB_*) para que dbt lea la misma conexión que el motor
@@ -60,7 +65,7 @@ def ejecutar_transformaciones(seleccion: str) -> dict:
 
     logger.info("Ejecutando dbt build --select %s", seleccion)
 
-    resultado = dbtRunner().invoke(argumentos_dbt(seleccion))
+    resultado = dbtRunner().invoke(argumentos_dbt(seleccion, completo))
 
     if resultado.exception is not None:
         raise RuntimeError(f"dbt no pudo ejecutarse: {resultado.exception}")
@@ -89,6 +94,11 @@ def main(argumentos: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description="Ejecuta la capa Gold (dbt).")
     parser.add_argument("--seleccion", help="Selector de dbt (por defecto, el de config.yaml)")
+    parser.add_argument(
+        "--full-refresh",
+        action="store_true",
+        help="Reconstruye todo, incluidos los hechos incrementales",
+    )
     args = parser.parse_args(argumentos)
 
     configurar_logging()
@@ -104,7 +114,7 @@ def main(argumentos: list[str] | None = None) -> int:
         return 0
 
     try:
-        ejecutar_transformaciones(seleccion)
+        ejecutar_transformaciones(seleccion, args.full_refresh)
         return 0
     except Exception:
         logger.exception("La capa Gold falló")

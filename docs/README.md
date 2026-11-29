@@ -14,6 +14,7 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
 | [Despliegue](despliegue.md) | Construcción de imagen Docker y despliegue con Airflow |
 | [Operación](operacion.md) | Ejecución, supervisión, auditoría y mantenimiento |
 | [Capa Gold](capa_gold.md) | Modelos dimensionales con dbt (`gold_hospital`, `gold_ventas`) |
+| [Seudonimización](seudonimizacion.md) | Datos personales con HMAC (Ley 1581), clave y conversión de datos existentes |
 | [Nuevo pipeline](nuevo_pipeline.md) | Cómo crear un pipeline de otro dominio solo con configuración |
 | [Cambios](../CHANGELOG.md) | Historial de versiones |
 

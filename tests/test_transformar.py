@@ -28,6 +28,8 @@ def test_argumentos_dbt():
 
     assert argumentos[:3] == ["build", "--select", "ventas"]
     assert str(transformar.DIRECTORIO_DBT) in argumentos
+    assert "--full-refresh" not in argumentos
+    assert transformar.argumentos_dbt("ventas", completo=True)[-1] == "--full-refresh"
 
 
 def nodo(nombre, estado):

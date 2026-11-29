@@ -241,6 +241,9 @@ def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):
     assert entorno["ETL_CONFIG_PATH"] == "pipelines/ventas/config.yaml"
     assert entorno["DB_PASSWORD"] == "{{ conn.hospital_dw_etl.password }}"
     assert entorno["ETL_SMTP_CLAVE"] == "{{ var.value.get('ETL_SMTP_PASSWORD', '') }}"
+    assert entorno["ETL_SEUDONIMIZACION_SECRET"] == (
+        "{{ var.value.get('ETL_SEUDONIMIZACION_SECRET', '') }}"
+    )
 
     montajes = {m["target"]: m for m in pipeline.kwargs["mounts"]}
     assert montajes["/app/data/ventas/raw"]["read_only"] is True

@@ -55,6 +55,8 @@ ingesta:
 #   derivada:     la añade el pipeline; no se exige en la fuente
 #   longitud_max: longitud máxima para columnas de texto
 #   etiqueta:     nombre legible usado en los mensajes de rechazo
+#   seudonimizar: dato personal; se guarda como seudónimo HMAC
+#                 (ver docs/seudonimizacion.md)
 # Las columnas de las fuentes que no estén aquí se descartan
 # con un aviso en el log.
 # ============================================================
@@ -64,8 +66,11 @@ esquema:
     - nombre: "numero_historia"
       tipo: "texto"
       etiqueta: "Número de historia"
-      longitud_max: 20
-      descripcion: "Número de historia clínica"
+      # Dato personal (Ley 1581): se guarda como seudónimo HMAC-SHA256
+      # de 64 caracteres. Clave en la variable ETL_SEUDONIMIZACION_SECRET.
+      seudonimizar: true
+      longitud_max: 64
+      descripcion: "Seudónimo del número de historia clínica"
 
     - nombre: "fecha"
       tipo: "fecha"

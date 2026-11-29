@@ -17,6 +17,17 @@ y versionado semántico.
   - La fábrica de DAG agrega la tarea `transformar_gold` después de `ejecutar_pipeline_etl`
     cuando el config tiene `transformaciones`.
   - Documentación: `docs/capa_gold.md`.
+  - `python -m src.transformar --full-refresh` reconstruye también los hechos.
+- **Seudonimización de datos personales** (Ley 1581): `src/seudonimizacion.py`.
+  - Propiedad `seudonimizar: true` en el esquema; `numero_historia` se guarda como
+    HMAC-SHA256 (64 caracteres hex), aplicado en la consolidación: ningún archivo
+    intermedio, rechazo, tabla ni modelo Gold guarda el valor en claro.
+  - Clave en `ETL_SEUDONIMIZACION_SECRET` (`.env` y Variable de Airflow). Sin clave,
+    el pipeline falla antes de leer datos.
+  - Migración `V008`: `numero_historia` pasa a `VARCHAR(64)`.
+  - Conversión única de datos existentes, idempotente y en una transacción:
+    `python -m src.seudonimizacion --convertir`.
+  - Documentación: `docs/seudonimizacion.md`.
 
 ## [2.1.0] - 2026-11-26 - Fase 3: operación autónoma
 

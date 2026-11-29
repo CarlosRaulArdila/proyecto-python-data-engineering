@@ -159,6 +159,12 @@ def construir_reglas(definiciones: list | None, esquema: Esquema) -> list[Regla]
                 f"'{columna}' es de tipo {esquema.columna(columna).tipo}."
             )
 
+        if tipo in ("patron", "valores_permitidos") and esquema.columna(columna).seudonimizar:
+            raise ValueError(
+                f"La regla #{indice} ({tipo}) no puede aplicarse a '{columna}': la columna "
+                "se seudonimiza al leer las fuentes, antes de la validación."
+            )
+
         if tipo == "patron":
             try:
                 re.compile(parametros["patron"])
