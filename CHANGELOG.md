@@ -3,7 +3,25 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
-## [Sin publicar] - Fase 4: escala
+## [3.0.0] - 2026-11-29 - Fase 4: escala
+
+### Cambios incompatibles
+- `numero_historia` se guarda como seudónimo HMAC-SHA256 en Silver, rechazos, Bronze y Gold.
+  Cualquier consumidor del número en claro debe usar el seudónimo.
+- Los pipelines con columnas `seudonimizar: true` exigen `ETL_SEUDONIMIZACION_SECRET`, y los
+  que tienen `bronze.ruta` en S3 exigen `ETL_S3_*`: sin ellos, el pipeline falla.
+- Imagen `hospital-etl:3.0.0` (incluye dbt y pyarrow).
+
+### Actualizar desde 2.1.0
+1. Respaldo de la base (`pg_dump`).
+2. Generar `ETL_SEUDONIMIZACION_SECRET` (`.env` y Variable de Airflow) y guardarla en un
+   gestor de secretos.
+3. Como administrador: `python -m src.migrar` (V008) y `python -m src.seudonimizacion --convertir`.
+4. Crear los esquemas `gold_<dominio>` con `etl_service` como dueño y ejecutar
+   `python -m src.transformar --full-refresh`.
+5. Levantar SeaweedFS, crear el bucket `etl-bronze`, configurar `ETL_S3_*` y ejecutar
+   `python -m src.bronze --todos` en los pipelines incrementales.
+6. Construir `hospital-etl:3.0.0` y actualizar `dags/`.
 
 ### Añadido
 - **Capa Gold con dbt** (`transformaciones/`, dbt-core 1.12.7 y dbt-postgres 1.11.0):

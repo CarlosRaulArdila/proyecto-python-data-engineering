@@ -49,7 +49,11 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
 - **2.1.0 (Fase 3 - operación autónoma):** umbrales de calidad que detienen la carga,
   historial de rechazos en la base, alertas por correo y webhook, fábrica de DAG con
   horarios por pipeline, vistas de operación para BI y tablero HTML (`python -m src.tablero`).
+- **3.0.0 (Fase 4 - escala):** arquitectura medallón completa: Bronze (copia fiel en
+  Parquet sobre S3/SeaweedFS), Silver (PostgreSQL) y Gold (modelos dimensionales con dbt);
+  seudonimización HMAC de datos personales (Ley 1581). Ver [Capa Bronze](capa_bronze.md),
+  [Capa Gold](capa_gold.md) y [Seudonimización](seudonimizacion.md).
 
 ---
 
-Documentación: versión 2.1.0
+Documentación: versión 3.0.0

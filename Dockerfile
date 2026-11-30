@@ -26,7 +26,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 # La version se declara DESPUES de instalar dependencias: cambiarla no
 # invalida las capas anteriores (no se vuelve a descargar nada).
-ARG ETL_VERSION=2.1.0
+ARG ETL_VERSION=3.0.0
 
 LABEL org.opencontainers.image.title="hospital-etl" \
       org.opencontainers.image.version="${ETL_VERSION}" \
