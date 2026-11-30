@@ -15,8 +15,15 @@ crear pipelines/<nombre>/config.yaml y reconstruir la imagen ETL.
 Variables de entorno del scheduler (opcionales):
     ETL_CONFIGS_DIR     Carpeta con config/ y pipelines/ (montada en solo lectura)
     ETL_PROJECT_PATH    Ruta del proyecto en el host Docker (para montar data/ y logs/)
-    ETL_IMAGE           Imagen del motor ETL
+    ETL_IMAGE           Imagen completa del motor ETL (reemplaza a la del registro)
+    ETL_REGISTRO_CONN_ID  Connection de Airflow (tipo Docker) para un registro privado
     ETL_DOCKER_NETWORK  Red Docker compartida con el warehouse
+
+Variable de Airflow para la imagen (opcional):
+    ETL_IMAGEN_REPOSITORIO  p. ej. ghcr.io/<dueño>/hospital-etl. Sin ella se usa la
+                            imagen local hospital-etl. La etiqueta siempre es la
+                            versión del código (VERSION_MOTOR): actualizar dags/
+                            actualiza la imagen, que Docker descarga si no la tiene.
 
 Variables de Airflow para las alertas (opcionales; si no existen, no hay correo):
     ETL_SMTP_HOST, ETL_SMTP_PUERTO, ETL_SMTP_USUARIO, ETL_SMTP_PASSWORD,
@@ -56,7 +63,12 @@ PROJECT_PATH = os.getenv(
     "ETL_PROJECT_PATH",
     "/mnt/c/Users/User/Documents/proyecto_python_data_engineering",
 )
-IMAGEN_ETL = os.getenv("ETL_IMAGE", f"hospital-etl:{VERSION_MOTOR}")
+# La imagen es un campo con plantilla del DockerOperator: el repositorio sale de una
+# Variable de Airflow y la etiqueta, de la versión del código (inmutable).
+IMAGEN_ETL = os.getenv("ETL_IMAGE") or (
+    "{{ var.value.get('ETL_IMAGEN_REPOSITORIO', 'hospital-etl') }}:" + VERSION_MOTOR
+)
+REGISTRO_CONN_ID = os.getenv("ETL_REGISTRO_CONN_ID") or None
 DOCKER_NETWORK = os.getenv("ETL_DOCKER_NETWORK", "airflow-docker_default")
 
 # Secretos de correo desde Variables de Airflow (con valor por defecto vacío:
@@ -149,7 +161,7 @@ def crear_dag(spec: EspecificacionDag) -> DAG:
     comunes = {
         "image": IMAGEN_ETL,
         "docker_url": "unix://var/run/docker.sock",
-        "docker_conn_id": None,
+        "docker_conn_id": REGISTRO_CONN_ID,  # solo para registros privados
         "network_mode": DOCKER_NETWORK,
         "auto_remove": "success",
         "mount_tmp_dir": False,

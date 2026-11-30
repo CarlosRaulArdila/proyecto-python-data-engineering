@@ -3,6 +3,25 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [3.1.0] - 2026-11-29 - Fase 5: entrega continua
+
+### Añadido
+- **Publicación automática de la imagen** (`.github/workflows/publicar.yml`): al subir un
+  tag `vX.Y.Z`, verifica que coincida con la versión del código, corre lint y pruebas,
+  publica `ghcr.io/<dueño>/hospital-etl:X.Y.Z` y `:X.Y` con SBOM y procedencia, comprueba
+  que la imagen arranca y escanea vulnerabilidades (informativo).
+- **Airflow toma la imagen del registro:** Variable `ETL_IMAGEN_REPOSITORIO`; la etiqueta es
+  siempre `VERSION_MOTOR`. Registro privado con `ETL_REGISTRO_CONN_ID` (Connection Docker).
+- **Reproceso desde Bronze** (`python -m src.reprocesar`): reconstruye Silver y Gold desde
+  los Parquet, por fuente y rango de fechas, con vista previa y auditoría `reproceso`.
+- `tests/test_version.py`: la versión debe coincidir en config, DAG, Dockerfile, compose
+  y CHANGELOG.
+- Documentación: `docs/entrega_continua.md`.
+
+### Cambiado
+- La seudonimización es idempotente: un valor que ya es seudónimo no se vuelve a aplicar.
+- Las acciones de GitHub del CI se fijan por SHA de commit.
+
 ## [3.0.0] - 2026-11-29 - Fase 4: escala
 
 ### Cambios incompatibles

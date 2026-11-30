@@ -235,7 +235,10 @@ def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):
     assert gold.kwargs["command"] == ["python", "-m", "src.transformar"]
     assert gold.kwargs["environment"]["ETL_CONFIG_PATH"] == "pipelines/ventas/config.yaml"
     assert pipeline.kwargs["retries"] == 0
-    assert pipeline.kwargs["image"] == f"hospital-etl:{fabrica.VERSION_MOTOR}"
+    assert pipeline.kwargs["image"] == (
+        "{{ var.value.get('ETL_IMAGEN_REPOSITORIO', 'hospital-etl') }}:" + fabrica.VERSION_MOTOR
+    )
+    assert pipeline.kwargs["docker_conn_id"] is None
 
     entorno = pipeline.kwargs["environment"]
     assert entorno["ETL_CONFIG_PATH"] == "pipelines/ventas/config.yaml"
@@ -255,4 +258,4 @@ def test_la_version_del_motor_coincide_con_el_proyecto():
 
     from src.configuracion import CONFIG
 
-    assert CONFIG["proyecto"]["version"] in (fabrica.VERSION_MOTOR, "2.0.0")
+    assert CONFIG["proyecto"]["version"] == fabrica.VERSION_MOTOR

@@ -93,7 +93,24 @@ python -m src.bronze --todos
 Copia todos los archivos configurados que hay en `raw/` y que aún no estén en
 Bronze. Los que ya se archivaron fuera de `raw/` no se incluyen.
 
-## 7. Leer Bronze
+## 7. Reprocesar desde Bronze
+
+Reconstruye Silver (y Gold) a partir de Bronze, sin los CSV originales:
+
+```bash
+python -m src.reprocesar                                  # vista previa
+python -m src.reprocesar --fuente "Hospital 1" --desde 2026-11-01 --confirmar
+python -m src.reprocesar --confirmar --full-refresh       # todo, y Gold completa
+```
+
+- Si un archivo tiene varias versiones en Bronze, usa la más reciente.
+- Restaura los Parquet como CSV en una carpeta temporal y ejecuta el pipeline
+  normal sin las tareas `bronze` y `registrar_ingesta`; la auditoría lo registra
+  con orquestador `reproceso`. La carpeta se borra si todo sale bien.
+- Los seudónimos no se vuelven a seudonimizar: el resultado es idéntico.
+- Es idempotente (UPSERT por clave de negocio).
+
+## 8. Leer Bronze
 
 ```python
 import pyarrow.dataset as ds

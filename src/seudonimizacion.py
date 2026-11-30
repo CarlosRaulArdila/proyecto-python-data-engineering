@@ -6,6 +6,8 @@ apenas se leen las fuentes, por un seudónimo HMAC-SHA256 (64 caracteres hex):
 
     seudonimo = HMAC-SHA256(clave_secreta, valor.strip())
 
+- Es idempotente: un valor que ya es un seudónimo (64 caracteres hex en minúsculas)
+  no se vuelve a seudonimizar; así se puede reprocesar desde Bronze.
 - Es determinista: el mismo valor produce siempre el mismo seudónimo, así que
   la clave de negocio, los duplicados y los cruces entre tablas siguen funcionando.
 - No es reversible sin la clave: no se puede recuperar el valor original a partir
@@ -87,6 +89,10 @@ def seudonimizar_valor(valor, clave: bytes):
 
     if not texto:
         return valor
+
+    # Ya es un seudónimo (p. ej. un reproceso desde Bronze): no se vuelve a aplicar
+    if es_seudonimo(texto):
+        return texto
 
     return hmac.new(clave, texto.encode("utf-8"), hashlib.sha256).hexdigest()
 

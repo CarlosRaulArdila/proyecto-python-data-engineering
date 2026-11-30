@@ -1,5 +1,8 @@
 # Procedimiento de despliegue
 
+> Desde la v3.1.0 la imagen se publica sola en GHCR al crear un tag: ver
+> [Entrega continua](entrega_continua.md). El `docker build` manual queda para desarrollo.
+
 ## 1. Arquitectura de despliegue
 
 El proyecto utiliza Docker para ejecutar el proceso ETL y Apache Airflow para orquestarlo.
@@ -44,10 +47,10 @@ docker compose ps
 
 5. Construir la imagen ETL
 Desde Ubuntu/WSL:
-docker build --build-arg ETL_VERSION=3.0.0 -t hospital-etl:3.0.0 \
+docker build --build-arg ETL_VERSION=3.1.0 -t hospital-etl:3.1.0 \
 /mnt/c/Users/User/Documents/proyecto_python_data_engineering
 
-Importante: el DAG usa por defecto la imagen hospital-etl:3.0.0.
+Importante: el DAG usa por defecto la imagen hospital-etl:3.1.0.
 La imagen debe reconstruirse después de actualizar el código.
 
 La imagen contiene el código Python y la configuración necesaria para ejecutar el pipeline.
@@ -109,7 +112,7 @@ Variables de entorno opcionales del scheduler:
 |---|---|
 | ETL_CONFIGS_DIR | /opt/airflow/proyecto_etl |
 | ETL_PROJECT_PATH | /mnt/c/Users/User/Documents/proyecto_python_data_engineering |
-| ETL_IMAGE | hospital-etl:3.0.0 |
+| ETL_IMAGE | hospital-etl:3.1.0 |
 | ETL_DOCKER_NETWORK | airflow-docker_default |
 
 Cambiar el horario de un pipeline no requiere reconstruir la imagen. Cualquier
@@ -129,7 +132,7 @@ Variables de entorno opcionales del scheduler (si no se definen se usan los valo
 | Variable | Valor por defecto |
 |---|---|
 | ETL_PROJECT_PATH | /mnt/c/Users/User/Documents/proyecto_python_data_engineering |
-| ETL_IMAGE | hospital-etl:3.0.0 |
+| ETL_IMAGE | hospital-etl:3.1.0 |
 | ETL_DOCKER_NETWORK | airflow-docker_default |
 | ETL_AIRFLOW_CONN_ID | hospital_dw_etl |
 | ETL_ENVIRONMENT | desarrollo |
@@ -175,4 +178,4 @@ Para reutilizar esta plantilla se deben adaptar:
 6. Los volúmenes y carpetas de datos.
 7. La base de datos y tabla de destino.
 
-Versión documentada: 3.0.0
+Versión documentada: 3.1.0

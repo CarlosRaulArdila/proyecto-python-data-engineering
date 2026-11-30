@@ -609,3 +609,42 @@ def test_capa_bronze(engine, proyecto_temporal, tmp_path):
     tabla = pq.read_table(archivos[0]).to_pylist()
     assert all(len(fila["numero_historia"]) == 64 for fila in tabla if fila["numero_historia"])
     assert {"_hash_sha256", "_run_id", "_fecha_ingesta", "_fila"} <= set(tabla[0])
+
+
+def test_reproceso_desde_bronze(engine, proyecto_temporal, tmp_path):
+
+    entorno, raw = proyecto_temporal
+
+    reiniciar_base(engine)
+    assert ejecutar("src.migrar").returncode == 0
+    assert ejecutar("src.ejecutar_pipeline", entorno).returncode == 0
+
+    antes = consultar(engine, "SELECT numero_historia, fecha, edad, duracion_minutos "
+                              "FROM hospital_registros ORDER BY 1, 2")
+
+    # Se pierden Silver y los CSV originales: solo queda Bronze
+    with engine.begin() as conexion:
+        conexion.execute(text("DELETE FROM hospital_registros"))
+    for archivo in raw.glob("*.csv"):
+        archivo.unlink()
+
+    vista_previa = ejecutar("src.reprocesar", entorno)
+    assert vista_previa.returncode == 0
+    assert consultar(engine, "SELECT count(*) FROM hospital_registros")[0][0] == 0
+
+    resultado = subprocess.run(
+        [sys.executable, "-m", "src.reprocesar", "--confirmar"],
+        cwd=RAIZ, env={**os.environ, **entorno}, capture_output=True, text=True, timeout=300,
+    )
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    # Mismos registros y mismos seudónimos (no se seudonimizan dos veces)
+    despues = consultar(engine, "SELECT numero_historia, fecha, edad, duracion_minutos "
+                                "FROM hospital_registros ORDER BY 1, 2")
+    assert despues == antes
+
+    # Bronze no se duplica y la ejecución queda auditada como reproceso
+    assert len(list((tmp_path / "bronze").rglob("*.parquet"))) == 3
+    assert consultar(engine, "SELECT orquestador, estado FROM etl_auditoria "
+                             "ORDER BY id DESC LIMIT 1")[0] == ("reproceso", "EXITOSO")
+    assert not list((tmp_path / "reproceso").glob("reproceso_*"))  # carpeta temporal borrada
