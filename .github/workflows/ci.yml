@@ -67,7 +67,21 @@ jobs:
       - run: pip install -r requirements-dev.txt
 
       - name: Pytest (integración)
-        run: pytest -v -m integracion
+        run: pytest -v -m integracion --junitxml=resultado-integracion.xml
+
+      # Cada prueba fallida queda como anotación visible en el resumen público
+      # de la ejecución (sin abrir los logs).
+      - name: Anotar fallos
+        if: failure()
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          for caso in ET.parse("resultado-integracion.xml").iter("testcase"):
+              for fallo in [*caso.iter("failure"), *caso.iter("error")]:
+                  texto = (fallo.get("message") or "") + "\n" + (fallo.text or "")[-1500:]
+                  texto = texto.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                  print(f"::error title={caso.get('classname')}.{caso.get('name')}::{texto}")
+          PY
 
   imagen-docker:
     name: Construir imagen Docker
