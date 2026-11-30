@@ -16,6 +16,7 @@ del proyecto con `python -m src.<modulo>`.
 | `calidad.py` | Umbrales de calidad (`calidad` en `config.yaml`): porcentaje máximo de rechazo y mínimo de registros, con acción `fallar` o `advertir`. |
 | `rechazos.py` | Etapa `registrar_rechazos`: guarda en `etl_rechazos` cada registro rechazado de la ejecución, con tipo, motivo, fuente y el registro en JSON. |
 | `alertas.py` | Alertas al terminar cada ejecución, por correo (SMTP) o webhook (Slack, Teams, genérico). Prueba: `python -m src.alertas --prueba`. |
+| `bronze.py` | Etapa `escribir_bronze`: copia cada archivo de origen, una sola vez, en Parquet particionado por fuente y fecha de ingesta, en S3 o en una carpeta local. |
 | `seudonimizacion.py` | Seudónimos HMAC-SHA256 para las columnas con `seudonimizar: true` (se aplican en la consolidación) y conversión única de datos existentes: `python -m src.seudonimizacion --convertir`. |
 | `transformar.py` | Capa Gold: `dbt build` del dominio de `transformaciones.seleccion` (`--full-refresh` para reconstruir todo). |
 | `tablero.py` | Genera el tablero HTML de operación de todos los pipelines a partir de las vistas `vw_etl_*`: `python -m src.tablero`. |
@@ -31,6 +32,7 @@ métricas**. El orquestador las declara en `config.yaml` (`pipeline.tareas`).
 | Módulo | Función | Responsabilidad | Métricas devueltas |
 |---|---|---|---|
 | `consolidar_datos.py` | `ejecutar_consolidacion` | Une los CSV de las fuentes configuradas, seudonimiza los datos personales y avisa de CSV presentes en `raw/` que no están configurados. | `registros_extraidos` |
+| `bronze.py` | `escribir_bronze` | Guarda en la capa Bronze los archivos de la ejecución (Parquet). | `archivos_bronze` |
 | `limpiar_datos.py` | `ejecutar_limpieza` | Separa incompletos, duplicados exactos y conflictos de clave de negocio. | `registros_limpios`, `registros_rechazados` |
 | `validar_reglas.py` | `ejecutar_validacion` | Aplica las reglas del esquema y de `config.yaml` (vía `reglas.py`) e indica todos los motivos de cada rechazo. | `registros_validos`, `registros_rechazados` |
 | `rechazos.py` | `registrar_rechazos` | Guarda los rechazos de la ejecución en la base, antes de los umbrales. | — |

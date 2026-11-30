@@ -28,6 +28,7 @@ Entre sus configuraciones se encuentran:
 | `calidad` | Umbrales: `max_porcentaje_rechazo` (0-100), `min_registros_extraidos` y `accion` (`fallar`: no carga; `advertir`: carga y anota en `etl_auditoria.advertencias`). |
 | `alertas` | `notificar_en` (estados que generan alerta) y `canales`: `email` (`destinatarios` o `destinatarios_env`) y `webhook` (`formato`, `url_env`). Los secretos van en variables de entorno. |
 | `orquestacion` | Para la fábrica de DAG de Airflow: `activo`, `dag_id`, `horario` (cron o null), `zona_horaria`, `reintentos_migraciones`, `minutos_entre_reintentos`, `tiempo_maximo_minutos`, `conexion_airflow`, `etiquetas`. |
+| `bronze` | Capa Bronze: `ruta` (`s3://bucket/prefijo` o carpeta local) y `compresion` opcional. Credenciales en `ETL_S3_*`. Ver [Capa Bronze](capa_bronze.md). |
 | `transformaciones` | Capa Gold: `seleccion` (selector de dbt, normalmente el dominio). Si existe, Airflow agrega la tarea `transformar_gold`. Ver [Capa Gold](capa_gold.md). |
 | `rutas` | Carpetas `raw`, `processed`, `rejected` y `logs` (relativas a la raíz o absolutas). |
 | `archivos` | Nombres de los archivos generados, incluido `conflictos_clave`. |

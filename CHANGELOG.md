@@ -28,6 +28,16 @@ y versionado semántico.
   - Conversión única de datos existentes, idempotente y en una transacción:
     `python -m src.seudonimizacion --convertir`.
   - Documentación: `docs/seudonimizacion.md`.
+- **Capa Bronze** (`src/bronze.py`, pyarrow 26.0.1): copia fiel de cada archivo de origen
+  en Parquet (`zstd`), particionada por `fuente` y `fecha_ingesta`, con columnas de linaje.
+  - Destino S3 compatible (SeaweedFS 4.53 en local; AWS S3 o Ceph solo con configuración)
+    o carpeta local. Credenciales en `ETL_S3_*`, nunca en el YAML.
+  - Idempotente por huella SHA-256: cada archivo se guarda una sola vez.
+  - Las columnas seudonimizadas también se seudonimizan en Bronze.
+  - Nueva tarea `bronze` después de `consolidar` en los dos pipelines.
+  - Carga inicial de los archivos actuales: `python -m src.bronze --todos`.
+  - Plantilla de identidades S3 de mínimo privilegio: `infraestructura/seaweedfs/`.
+  - Documentación: `docs/capa_bronze.md`.
 
 ## [2.1.0] - 2026-11-26 - Fase 3: operación autónoma
 

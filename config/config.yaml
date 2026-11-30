@@ -209,6 +209,20 @@ orquestacion:
 
 
 # ============================================================
+# CAPA BRONZE
+# ------------------------------------------------------------
+# Copia fiel de cada archivo de origen en Parquet, particionada
+# por fuente y fecha de ingesta. ruta: "s3://bucket/prefijo"
+# (SeaweedFS, AWS S3...) o una carpeta local ("data/bronze").
+# Credenciales S3 solo en el entorno: ETL_S3_ENDPOINT,
+# ETL_S3_ACCESS_KEY, ETL_S3_SECRET_KEY. Ver docs/capa_bronze.md
+# ============================================================
+
+bronze:
+  ruta: "s3://etl-bronze/hospital"
+
+
+# ============================================================
 # CAPA GOLD (dbt)
 # ------------------------------------------------------------
 # Modelos dimensionales de transformaciones/models/hospital,
@@ -272,6 +286,10 @@ pipeline:
     - nombre: "consolidar"
       modulo: "src.consolidar_datos"
       funcion: "ejecutar_consolidacion"
+
+    - nombre: "bronze"
+      modulo: "src.bronze"
+      funcion: "escribir_bronze"
 
     - nombre: "limpiar"
       modulo: "src.limpiar_datos"

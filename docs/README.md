@@ -13,6 +13,7 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
 | [Configuración](configuracion.md) | Configuración YAML, variables de entorno y conexiones |
 | [Despliegue](despliegue.md) | Construcción de imagen Docker y despliegue con Airflow |
 | [Operación](operacion.md) | Ejecución, supervisión, auditoría y mantenimiento |
+| [Capa Bronze](capa_bronze.md) | Copia fiel de los archivos de origen en Parquet sobre S3 (SeaweedFS) |
 | [Capa Gold](capa_gold.md) | Modelos dimensionales con dbt (`gold_hospital`, `gold_ventas`) |
 | [Seudonimización](seudonimizacion.md) | Datos personales con HMAC (Ley 1581), clave y conversión de datos existentes |
 | [Nuevo pipeline](nuevo_pipeline.md) | Cómo crear un pipeline de otro dominio solo con configuración |

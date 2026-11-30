@@ -69,6 +69,10 @@ ENTORNO_ALERTAS = {
     "ETL_ALERTA_DESTINATARIOS": "{{ var.value.get('ETL_ALERTA_DESTINATARIOS', '') }}",
     # Clave HMAC de seudonimización (el nombre contiene "secret": Airflow la oculta)
     "ETL_SEUDONIMIZACION_SECRET": "{{ var.value.get('ETL_SEUDONIMIZACION_SECRET', '') }}",
+    # Capa Bronze en almacenamiento S3 compatible (SeaweedFS)
+    "ETL_S3_ENDPOINT": "{{ var.value.get('ETL_S3_ENDPOINT', '') }}",
+    "ETL_S3_ACCESS_KEY": "{{ var.value.get('ETL_S3_ACCESS_KEY', '') }}",
+    "ETL_S3_SECRET_KEY": "{{ var.value.get('ETL_S3_SECRET_KEY', '') }}",
 }
 
 

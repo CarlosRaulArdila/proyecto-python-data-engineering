@@ -101,6 +101,8 @@ def crear_proyecto(tmp_path, ajustar=None):
     for fuente in config["fuentes"]:
         shutil.copy(RAIZ / "tests" / "datos" / fuente["archivo"], raw / fuente["archivo"])
 
+    # Bronze en una carpeta temporal (las pruebas no necesitan S3)
+    config["bronze"] = {"ruta": str(tmp_path / "bronze")}
     config["rutas"] = {
         "raw": str(raw),
         "processed": str(tmp_path / "processed"),
@@ -581,3 +583,29 @@ def test_conversion_de_datos_existentes(engine, proyecto_temporal):
     # La carga posterior reconoce los registros convertidos (UPSERT, sin duplicar)
     assert ejecutar("src.ejecutar_pipeline", entorno).returncode == 0
     assert consultar(engine, "SELECT count(*) FROM hospital_registros")[0][0] == 12
+
+
+def test_capa_bronze(engine, proyecto_temporal, tmp_path):
+
+    import pyarrow.parquet as pq
+
+    entorno, _ = proyecto_temporal
+
+    reiniciar_base(engine)
+    assert ejecutar("src.migrar").returncode == 0
+
+    # Modo completa: se releen todos los archivos en cada ejecución,
+    # pero Bronze guarda cada uno una sola vez
+    for _ in range(2):
+        resultado = ejecutar("src.ejecutar_pipeline", entorno)
+        assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    archivos = sorted((tmp_path / "bronze").rglob("*.parquet"))
+    assert len(archivos) == 3
+    assert {a.parent.parent.name for a in archivos} == {
+        "fuente=Hospital_1", "fuente=Hospital_2", "fuente=Hospital_3"
+    }
+
+    tabla = pq.read_table(archivos[0]).to_pylist()
+    assert all(len(fila["numero_historia"]) == 64 for fila in tabla if fila["numero_historia"])
+    assert {"_hash_sha256", "_run_id", "_fecha_ingesta", "_fila"} <= set(tabla[0])

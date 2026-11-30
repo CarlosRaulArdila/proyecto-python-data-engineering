@@ -46,7 +46,8 @@ PruebasPytestValidación del código
 5. Rechazos: separación de registros que no cumplen los criterios.
 6. Carga incremental: inserción o actualización de registros en PostgreSQL.
 7. Auditoría: almacenamiento de los metadatos y resultados de cada ejecución.
-8. Capa Gold: dbt construye los modelos dimensionales (hechos y dimensiones) a partir de Silver y ejecuta sus pruebas de datos. Ver capa_gold.md.
+8. Capa Bronze: copia fiel de cada archivo de origen en Parquet, en almacenamiento S3 (SeaweedFS), justo después de la consolidación. Ver capa_bronze.md.
+9. Capa Gold: dbt construye los modelos dimensionales (hechos y dimensiones) a partir de Silver y ejecuta sus pruebas de datos. Ver capa_gold.md.
 
 5. Orquestación
 Airflow administra el DAG hospital_etl_pipeline.

@@ -244,6 +244,7 @@ def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):
     assert entorno["ETL_SEUDONIMIZACION_SECRET"] == (
         "{{ var.value.get('ETL_SEUDONIMIZACION_SECRET', '') }}"
     )
+    assert entorno["ETL_S3_SECRET_KEY"] == "{{ var.value.get('ETL_S3_SECRET_KEY', '') }}"
 
     montajes = {m["target"]: m for m in pipeline.kwargs["mounts"]}
     assert montajes["/app/data/ventas/raw"]["read_only"] is True

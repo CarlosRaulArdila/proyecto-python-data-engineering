@@ -50,6 +50,8 @@ def proyecto(tmp_path, engine):
     raw = tmp_path / "raw"
     raw.mkdir()
 
+    # Bronze en una carpeta temporal (las pruebas no necesitan S3)
+    config["bronze"] = {"ruta": str(tmp_path / "bronze")}
     config["rutas"] = {
         "raw": str(raw),
         "processed": str(tmp_path / "processed"),
