@@ -9,7 +9,7 @@ merge ──> tag vX.Y.Z ──> Publicar imagen (.github/workflows/publicar.yml
                            1. el tag coincide con la versión del código
                            2. lint y pruebas
                            3. build (con parches del SO del día) y push a
-                              ghcr.io/<dueño>/hospital-etl:X.Y.Z y :X.Y
+                              ghcr.io/<dueño>/motor-etl:X.Y.Z y :X.Y
                               (con SBOM y procedencia)
                            4. la imagen publicada arranca el motor
                            5. escaneo de vulnerabilidades (informativo)
@@ -48,10 +48,10 @@ versión. Para corregir, se publica la siguiente (`X.Y.Z+1`).
 Variable de Airflow:
 
 ```bash
-docker compose exec scheduler airflow variables set ETL_IMAGEN_REPOSITORIO ghcr.io/<dueño>/hospital-etl
+docker compose exec scheduler airflow variables set ETL_IMAGEN_REPOSITORIO ghcr.io/<dueño>/motor-etl
 ```
 
-Sin esa Variable, los DAG usan la imagen local `hospital-etl:<versión>` (desarrollo).
+Sin esa Variable, los DAG usan la imagen local `motor-etl:<versión>` (desarrollo).
 
 **Paquete privado** (recomendado si el repositorio es privado): cree un token de
 GitHub con solo `read:packages`, guárdelo como Connection de Airflow tipo Docker

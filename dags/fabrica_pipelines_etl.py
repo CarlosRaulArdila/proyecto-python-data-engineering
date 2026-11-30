@@ -20,8 +20,8 @@ Variables de entorno del scheduler (opcionales):
     ETL_DOCKER_NETWORK  Red Docker compartida con el warehouse
 
 Variable de Airflow para la imagen (opcional):
-    ETL_IMAGEN_REPOSITORIO  p. ej. ghcr.io/<dueño>/hospital-etl. Sin ella se usa la
-                            imagen local hospital-etl. La etiqueta siempre es la
+    ETL_IMAGEN_REPOSITORIO  p. ej. ghcr.io/<dueño>/motor-etl. Sin ella se usa la
+                            imagen local motor-etl. La etiqueta siempre es la
                             versión del código (VERSION_MOTOR): actualizar dags/
                             actualiza la imagen, que Docker descarga si no la tiene.
 
@@ -66,7 +66,7 @@ PROJECT_PATH = os.getenv(
 # La imagen es un campo con plantilla del DockerOperator: el repositorio sale de una
 # Variable de Airflow y la etiqueta, de la versión del código (inmutable).
 IMAGEN_ETL = os.getenv("ETL_IMAGE") or (
-    "{{ var.value.get('ETL_IMAGEN_REPOSITORIO', 'hospital-etl') }}:" + VERSION_MOTOR
+    "{{ var.value.get('ETL_IMAGEN_REPOSITORIO', 'motor-etl') }}:" + VERSION_MOTOR
 )
 REGISTRO_CONN_ID = os.getenv("ETL_REGISTRO_CONN_ID") or None
 DOCKER_NETWORK = os.getenv("ETL_DOCKER_NETWORK", "airflow-docker_default")

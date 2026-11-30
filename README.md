@@ -70,7 +70,8 @@ The engine in `src/` contains nothing specific to hospitals. Each pipeline is de
 - Business key and UPSERT generated from the configuration, with a pre-check of the target table.
 - File patterns per source (batches), `completa` or `incremental` ingestion (SHA-256 based) and file lineage in `etl_archivos_procesados`.
 - One PostgreSQL schema per project, with its own migrations, audit and lineage tables.
-- Example: `pipelines/ventas/` — a retail sales pipeline built with zero new Python code. See `docs/nuevo_pipeline.md`.
+- New pipeline in one command: `python -m src.nuevo_pipeline crear facturacion` generates the config, migrations (Silver table derived from the schema, least-privilege grants), sample data and dbt Gold models. See `docs/nuevo_pipeline.md`.
+- Examples: `pipelines/ventas/` (retail) and the default hospital pipeline (`config/config.yaml`), both with zero sector-specific Python code.
 
 Operations (v2.1.0): data-quality thresholds that stop the load, rejection history in the
 database, e-mail/webhook alerts, an Airflow DAG factory with per-pipeline schedules, and an
@@ -215,7 +216,7 @@ The compose warehouse listens on host port 5435 by default (`WAREHOUSE_PORT`) to
 Docker and Airflow Execution
 The project includes a Docker image for executing the ETL application:
 
-docker build --build-arg ETL_VERSION=3.3.0 -t hospital-etl:3.3.0 .
+docker build --build-arg ETL_VERSION=4.0.0 -t motor-etl:4.0.0 .
 
 The Airflow DAG factory (`dags/fabrica_pipelines_etl.py`) creates one DAG per pipeline config; each runs `aplicar_migraciones` >> `ejecutar_pipeline_etl` with this image. Rebuild the image after updating the code.
 
@@ -317,5 +318,5 @@ Future Improvements
 - Infrastructure and deployment automation.
 
 
-Project version: 3.3.0
+Project version: 4.0.0
 Status: Phase 3 (autonomous operation) completed: quality thresholds, rejection history, e-mail/webhook alerts, Airflow DAG factory with schedules, operations views and dashboard. See CHANGELOG.md.

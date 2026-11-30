@@ -1,0 +1,203 @@
+# ============================================================
+# PIPELINE: $nombre
+# ------------------------------------------------------------
+# Generado por: python -m src.nuevo_pipeline crear $nombre
+#
+# 1. Ajuste `fuentes`, `esquema`, `reglas` y `pipeline.clave_negocio`.
+# 2. Regenere la tabla Silver y los modelos Gold desde el esquema:
+#      python -m src.nuevo_pipeline generar $nombre
+# 3. Siga pipelines/$nombre/README.md (migración, prueba local, Airflow).
+# ============================================================
+
+proyecto:
+  nombre: "$nombre"
+  version: "1.0.0"
+  entorno: "desarrollo"
+
+
+# Fuentes: csv o excel en rutas.raw, o google_sheets / sharepoint
+# (se descargan). Ver docs/fuentes.md
+fuentes:
+  - nombre: "Origen A"
+    patron: "origen_a_*.csv"
+
+
+# incremental: solo archivos nuevos (huella SHA-256) | completa: todos
+ingesta:
+  modo: "incremental"
+
+
+# Contrato de datos. Tipos: texto, entero, decimal, fecha, booleano.
+# Opciones: obligatoria (true por defecto), longitud_max, etiqueta,
+# derivada (la columna con el nombre de la fuente), seudonimizar
+# (datos personales, docs/seudonimizacion.md).
+esquema:
+  columnas:
+    - nombre: "registro_id"
+      tipo: "texto"
+      etiqueta: "Registro"
+      longitud_max: 20
+
+    - nombre: "fecha"
+      tipo: "fecha"
+      etiqueta: "Fecha"
+
+    - nombre: "descripcion"
+      tipo: "texto"
+      etiqueta: "Descripción"
+      longitud_max: 200
+      obligatoria: false
+
+    - nombre: "cantidad"
+      tipo: "entero"
+      etiqueta: "Cantidad"
+
+    - nombre: "valor"
+      tipo: "decimal"
+      etiqueta: "Valor"
+
+    - nombre: "origen"
+      tipo: "texto"
+      etiqueta: "Origen"
+      derivada: true
+
+
+# Reglas de negocio: rango, valores_permitidos, patron
+reglas:
+  - columna: "cantidad"
+    tipo: "rango"
+    min: 0
+    max: 100000
+    mensaje: "Cantidad fuera del rango permitido (0 a 100000)"
+
+  - columna: "valor"
+    tipo: "rango"
+    min: 0
+    mensaje: "El valor no puede ser negativo"
+
+
+calidad:
+  max_porcentaje_rechazo: 20
+  accion: "advertir"            # advertir | fallar
+
+
+alertas:
+  notificar_en: ["FALLIDO", "PARCIAL", "ADVERTENCIA"]
+  canales:
+    - tipo: "email"
+      destinatarios_env: "ETL_ALERTA_DESTINATARIOS"
+
+
+# Airflow: la fábrica crea el DAG ${nombre}_etl_pipeline (pausado la primera vez)
+orquestacion:
+  activo: true
+  horario: "0 7 * * *"
+  zona_horaria: "$zona_horaria"
+  conexion_airflow: "$conexion_airflow"
+  etiquetas: ["$nombre"]
+
+
+frescura:
+  max_horas: 48
+  accion: "advertir"
+
+
+bronze:
+  ruta: "s3://etl-bronze/$nombre"
+
+
+transformaciones:
+  seleccion: "$nombre"
+
+
+rutas:
+  raw: "data/$nombre/raw"
+  processed: "data/$nombre/processed"
+  rejected: "data/$nombre/rejected"
+  logs: "logs/$nombre"
+
+
+archivos:
+  consolidados: "datos_consolidados_sin_limpieza.csv"
+  limpios: "datos_limpios.csv"
+  validados: "datos_validados.csv"
+  incompletos: "registros_incompletos.csv"
+  duplicados: "registros_duplicados.csv"
+  fuera_reglas: "registros_fuera_reglas.csv"
+  conflictos_clave: "registros_conflicto_clave.csv"
+  manifiesto: "manifiesto_archivos.json"
+
+
+pipeline:
+  id: "${nombre}_etl_pipeline"
+  columna_fuente: "origen"
+
+  # Columnas que identifican un registro (UPSERT en Silver, clave en Gold)
+  clave_negocio:
+    - "registro_id"
+    - "origen"
+
+  tareas:
+    - nombre: "extraer"
+      modulo: "src.extraccion"
+      funcion: "extraer_fuentes"
+
+    - nombre: "consolidar"
+      modulo: "src.consolidar_datos"
+      funcion: "ejecutar_consolidacion"
+
+    - nombre: "bronze"
+      modulo: "src.bronze"
+      funcion: "escribir_bronze"
+
+    - nombre: "limpiar"
+      modulo: "src.limpiar_datos"
+      funcion: "ejecutar_limpieza"
+
+    - nombre: "validar"
+      modulo: "src.validar_reglas"
+      funcion: "ejecutar_validacion"
+
+    - nombre: "registrar_rechazos"
+      modulo: "src.rechazos"
+      funcion: "registrar_rechazos"
+
+    - nombre: "evaluar_calidad"
+      modulo: "src.calidad"
+      funcion: "evaluar_calidad"
+
+    - nombre: "cargar_incremental"
+      modulo: "src.cargar_incremental"
+      funcion: "ejecutar_carga_incremental"
+
+    - nombre: "registrar_ingesta"
+      modulo: "src.ingesta"
+      funcion: "registrar_ingesta"
+
+    - nombre: "evaluar_frescura"
+      modulo: "src.frescura"
+      funcion: "evaluar_frescura"
+
+  detener_si_falla: true
+
+
+base_datos:
+  esquema: "$esquema"
+  tabla_destino: "registros"
+  tabla_auditoria: "etl_auditoria"
+  tabla_archivos: "etl_archivos_procesados"
+  tabla_rechazos: "etl_rechazos"
+  columna_actualizacion: "fecha_actualizacion"
+
+
+migraciones:
+  directorio: "pipelines/$nombre/migraciones"
+
+
+logging:
+  archivo: "pipeline.log"
+  nivel: "INFO"
+  max_bytes: 5242880
+  backup_count: 5
+  encoding: "utf-8"
+  formato: "%(asctime)s | %(levelname)s | %(run_id)s | %(name)s | %(message)s"

@@ -4,7 +4,7 @@
 # Se ejecuta al subir un tag vX.Y.Z (después del merge a main):
 #   1. Verifica que el tag coincida con la versión del código y
 #      que el CHANGELOG la documente; corre lint y pruebas.
-#   2. Construye y publica ghcr.io/<dueño>/hospital-etl:X.Y.Z
+#   2. Construye y publica ghcr.io/<dueño>/motor-etl:X.Y.Z
 #      (y X.Y), con SBOM y procedencia (provenance).
 #   3. Escanea vulnerabilidades (informativo, no bloquea).
 #
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Nombre de la imagen (GHCR exige minúsculas)
-        run: echo "IMAGEN=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hospital-etl" >> "$GITHUB_ENV"
+        run: echo "IMAGEN=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/motor-etl" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -89,7 +89,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
           labels: |
-            org.opencontainers.image.title=hospital-etl
+            org.opencontainers.image.title=motor-etl
             org.opencontainers.image.description=Motor ETL configurable por YAML (Bronze, Silver, Gold)
 
       - name: Construir y publicar

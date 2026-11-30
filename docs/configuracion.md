@@ -127,7 +127,7 @@ El archivo `.env` no debe publicarse ni compartirse.
 
 El proyecto utiliza `Dockerfile` para construir la imagen:
 
-`hospital-etl:3.3.0` (la versión se pasa con `--build-arg ETL_VERSION`)
+`motor-etl:4.0.0` (la versión se pasa con `--build-arg ETL_VERSION`)
 
 Airflow ejecuta esta imagen mediante `DockerOperator`.
 
@@ -167,4 +167,4 @@ Ver [Seudonimización](seudonimizacion.md).
 ## 9. Estado
 
 Documento elaborado a partir de la configuración del proyecto
-hospitalario, versión 3.3.0.
+hospitalario, versión 4.0.0.

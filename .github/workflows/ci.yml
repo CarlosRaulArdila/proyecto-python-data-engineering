@@ -77,7 +77,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: docker build
-        run: docker build --build-arg ETL_VERSION=ci -t hospital-etl:ci .
+        run: docker build --build-arg ETL_VERSION=ci -t motor-etl:ci .
 
       - name: Comprobar que la imagen importa el motor
-        run: docker run --rm hospital-etl:ci python -c "import src.ejecutar_pipeline, src.migrar"
+        run: docker run --rm motor-etl:ci python -c "import src.ejecutar_pipeline, src.migrar"

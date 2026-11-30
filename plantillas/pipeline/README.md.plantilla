@@ -1,0 +1,53 @@
+# Pipeline: $nombre
+
+Generado con `python -m src.nuevo_pipeline crear $nombre`. No tiene código Python
+propio: todo su comportamiento está en `config.yaml`.
+
+| Elemento | Valor |
+|---|---|
+| Esquema Silver | `$esquema` (tabla `registros`) |
+| Esquema Gold | `gold_$nombre` (modelos en `transformaciones/models/$nombre/`) |
+| Bronze | `s3://etl-bronze/$nombre` |
+| DAG de Airflow | `${nombre}_etl_pipeline` |
+
+## 1. Adaptar el contrato
+
+Edite `config.yaml`: `fuentes`, `esquema.columnas`, `reglas`, `pipeline.clave_negocio`
+y, si quiere, `base_datos.tabla_destino`. Después regenere la tabla y los modelos:
+
+```bash
+python -m src.nuevo_pipeline generar $nombre
+```
+
+`generar` reescribe `V005` (tabla) y `V006` (permisos) y crea los modelos dbt que
+falten (nunca pisa uno editado). **Si V005 ya se aplicó en la base, no la regenere:**
+los cambios van en una migración nueva `V007__...sql`.
+
+## 2. Crear las tablas (una vez, con un usuario administrador)
+
+PowerShell:
+
+```powershell
+$$env:ETL_CONFIG_PATH = "pipelines\$nombre\config.yaml"
+python -m src.migrar
+```
+
+Las migraciones crean el esquema `$esquema`, las tablas de control, la tabla destino,
+las vistas de operación y el esquema `gold_$nombre`, y dan a `$usuario` solo los
+permisos que necesita (V006).
+
+## 3. Probar en local
+
+```powershell
+$$env:ETL_CONFIG_PATH = "pipelines\$nombre\config.yaml"
+python -m src.ejecutar_pipeline
+python -m src.transformar --seleccion $nombre
+```
+
+El CSV de `datos_ejemplo/` ya está copiado en `data/$nombre/raw/` (una fila se
+rechaza a propósito por valor negativo).
+
+## 4. Airflow
+
+Al subir el cambio a Git, la fábrica crea el DAG `${nombre}_etl_pipeline`
+(pausado). Actívelo en la interfaz o con `airflow dags unpause ${nombre}_etl_pipeline`.

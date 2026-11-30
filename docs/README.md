@@ -65,7 +65,11 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
   Ver [Observabilidad](observabilidad.md).
 - **3.3.0 (fuentes de datos):** además de CSV, fuentes en Excel, Google Sheets y
   SharePoint, con el mismo tratamiento de punta a punta. Ver [Fuentes de datos](fuentes.md).
+- **4.0.0 (plantilla neutra):** generador de pipelines (`python -m src.nuevo_pipeline crear
+  <nombre>`), imagen `motor-etl`, plataforma Airflow 3.4 en el repositorio y respaldos
+  automáticos verificados. Ver [Crear un pipeline nuevo](nuevo_pipeline.md),
+  [Despliegue](despliegue.md) y [Respaldos](respaldos.md).
 
 ---
 
-Documentación: versión 3.3.0
+Documentación: versión 4.0.0

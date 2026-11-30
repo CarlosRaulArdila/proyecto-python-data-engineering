@@ -1,102 +1,95 @@
 # Crear un pipeline nuevo
 
-El motor (`src/`) no contiene nada específico de ningún dominio. Un pipeline
-nuevo se define con **un archivo de configuración, sus migraciones SQL y sus
-datos**. El ejemplo completo está en [`pipelines/ventas/`](../pipelines/ventas/README.md).
-
-## 1. Copiar la plantilla
+El motor (`src/`) no contiene nada específico de ningún sector. Un pipeline nuevo
+es **un archivo de configuración, sus migraciones SQL y sus modelos Gold**, y todo
+eso lo genera un comando:
 
 ```powershell
-Copy-Item -Recurse pipelines\ventas pipelines\mi_proyecto
-Remove-Item pipelines\mi_proyecto\datos_ejemplo\*
+python -m src.nuevo_pipeline crear facturacion
+# opcional: --esquema finanzas  (esquema de PostgreSQL distinto del nombre)
+#           --usuario-servicio etl_service
 ```
 
-## 2. Editar `pipelines/mi_proyecto/config.yaml`
+El nombre va en minúsculas, con números o guion bajo (3 a 31 caracteres).
+
+## 1. Qué se genera
+
+```
+pipelines/facturacion/
+├── config.yaml                         # comentado, con un esquema de ejemplo
+├── README.md                           # los pasos siguientes, con los nombres ya puestos
+├── datos_ejemplo/origen_a_2026-01-05.csv
+└── migraciones/
+    ├── V001__tablas_de_control_etl.sql     # auditoría y linaje        (genérica)
+    ├── V002__advertencias_auditoria.sql    # umbrales de calidad        (genérica)
+    ├── V003__crear_etl_rechazos.sql        # historial de rechazos      (genérica)
+    ├── V004__vistas_de_operacion.sql       # vistas para BI             (genérica)
+    ├── V005__crear_registros.sql           # tabla Silver  ← GENERADA desde el esquema
+    └── V006__permisos_y_esquema_gold.sql   # permisos      ← GENERADA
+data/facturacion/raw/                    # con el CSV de ejemplo
+transformaciones/models/facturacion/     # dbt: fuente, staging, hechos y dim_fecha
+transformaciones/dbt_project.yml         # + esquema_facturacion y gold_facturacion
+```
+
+- **V005** traduce el esquema a SQL: `texto` → `VARCHAR(longitud_max)` o `TEXT`
+  (`CHAR(64)` si se seudonimiza), `entero` → `INTEGER`, `decimal` → `NUMERIC(18, 4)`,
+  `fecha` → `DATE` (con índice), `booleano` → `BOOLEAN`. Las columnas obligatorias son
+  `NOT NULL`; se agregan `fecha_creacion`, `fecha_actualizacion` y un `UNIQUE` sobre
+  `pipeline.clave_negocio`.
+- **V006** da al usuario de servicio solo lo necesario (sin `DELETE` ni DDL) y crea
+  `gold_<nombre>`, propiedad de ese usuario para que dbt construya sus tablas. Si el
+  rol no existe (pruebas), no hace nada.
+- **Gold:** hechos incrementales con clave sustituta de la clave de negocio y
+  `fecha_key` hacia `dim_fecha`, con pruebas `unique`, `not_null` y `relationships`.
+  Es un punto de partida: agregue dimensiones y medidas como en `models/ventas`.
+
+## 2. Adaptar el contrato
+
+En `pipelines/<nombre>/config.yaml`:
 
 | Sección | Qué definir |
 |---|---|
-| `proyecto` | Nombre, versión y entorno. |
-| `fuentes` | Cada fuente con `nombre` y `archivo` (exacto) o `patron` (lotes, p. ej. `"proveedor_a_*.csv"`). |
-| `ingesta.modo` | `incremental` (solo archivos nuevos) o `completa`. |
-| `esquema.columnas` | Columnas en orden: `nombre` (minúsculas, sin espacios), `tipo` (`texto`, `entero`, `decimal`, `fecha`, `booleano`), `etiqueta`, `obligatoria`, `longitud_max`. Incluya una columna `derivada: true` para el nombre de la fuente. |
-| `reglas` | Reglas de negocio: `rango`, `valores_permitidos`, `patron`, cada una con su `mensaje`. |
-| `rutas` | Carpetas propias, p. ej. `data/mi_proyecto/raw`. |
-| `pipeline.id` | Identificador único (aparece en la auditoría y el linaje). |
-| `pipeline.columna_fuente` | La columna derivada del esquema. |
-| `pipeline.clave_negocio` | Columnas que identifican un registro (UPSERT). |
-| `base_datos.esquema` | Esquema propio de PostgreSQL, p. ej. `mi_proyecto`. |
-| `base_datos.tabla_destino` | Tabla final. |
-| `migraciones.directorio` | `pipelines/mi_proyecto/migraciones`. |
+| `fuentes` | `csv`/`excel` con `archivo` o `patron`; `google_sheets` o `sharepoint` (ver [Fuentes](fuentes.md)). |
+| `esquema.columnas` | Columnas en orden: `nombre`, `tipo`, `etiqueta`, `obligatoria`, `longitud_max`, `seudonimizar`. Una columna `derivada: true` lleva el nombre de la fuente. |
+| `reglas` | `rango`, `valores_permitidos`, `patron`, cada una con su `mensaje`. |
+| `pipeline.clave_negocio` | Columnas que identifican un registro (UPSERT en Silver). |
+| `base_datos.tabla_destino` | Nombre de la tabla Silver (por defecto `registros`). |
+| `calidad`, `frescura`, `orquestacion` | Umbrales, aviso de fuente inactiva y horario. |
 
-`pipeline.tareas` normalmente no se modifica.
-
-## 3. Migraciones
-
-- `V001__tablas_de_control_etl.sql`: **no se modifica** (usa `{{esquema}}`).
-- Las migraciones genéricas de auditoría, advertencias, rechazos y vistas de operación
-  de `pipelines/ventas/migraciones` (`V001`, `V003`, `V004`, `V005`) se copian tal cual.
-- `V002__crear_<tabla>.sql`: la tabla de destino, con
-  - una columna por cada columna del esquema;
-  - `fecha_creacion` y `fecha_actualizacion` (si usa `columna_actualizacion`);
-  - un `UNIQUE` sobre las columnas de `clave_negocio`.
-
-Los cambios posteriores van siempre en una migración nueva (`V003__...`),
-nunca editando una ya aplicada.
-
-## 4. Ejecutar
+Luego regenere desde el esquema:
 
 ```powershell
-$env:ETL_CONFIG_PATH = "pipelines\mi_proyecto\config.yaml"
-python -m src.migrar              # con un usuario con permisos de DDL
-python -m src.ejecutar_pipeline
+python -m src.nuevo_pipeline generar facturacion
 ```
 
-Si algo no coincide (columna inexistente, regla mal escrita, tabla sin una
-columna del esquema), el pipeline falla al iniciar con un mensaje que indica
-qué corregir.
+`generar` reescribe V005 y V006 y crea los modelos dbt que falten; **nunca pisa un
+modelo ya editado**. Una vez aplicada V005 en la base, no la regenere: los cambios
+van en una migración nueva (`V007__agregar_columna.sql`).
 
-## 5. Permisos del usuario de servicio
+## 3. Crear las tablas (una vez, como administrador)
 
-Con el usuario administrador, otorgue al usuario del pipeline solo lo necesario:
+En Airflow, la tarea `aplicar_migraciones` usa el usuario de servicio, que no puede
+crear esquemas. La primera vez se aplica con el usuario administrador del warehouse:
 
-```sql
-GRANT USAGE ON SCHEMA mi_proyecto TO etl_service;
-GRANT SELECT, INSERT, UPDATE ON mi_proyecto.<tabla_destino> TO etl_service;
-GRANT SELECT, INSERT, UPDATE ON mi_proyecto.etl_auditoria TO etl_service;
-GRANT SELECT, INSERT ON mi_proyecto.etl_archivos_procesados TO etl_service;
-GRANT SELECT ON mi_proyecto.etl_migraciones TO etl_service;
-GRANT SELECT, INSERT ON mi_proyecto.etl_rechazos TO etl_service;
-GRANT SELECT ON mi_proyecto.vw_etl_salud, mi_proyecto.vw_etl_ejecuciones,
-  mi_proyecto.vw_etl_calidad_diaria, mi_proyecto.vw_etl_rechazos_resumen,
-  mi_proyecto.vw_etl_linaje TO etl_service;
+```powershell
+$env:ETL_CONFIG_PATH = "pipelines\facturacion\config.yaml"
+python -m src.migrar
 ```
 
-## 6. Programarlo en Airflow
+Después, cada ejecución de Airflow solo comprueba que no haya migraciones pendientes.
 
-Agregue la sección `orquestacion` a su `config.yaml`:
+## 4. Probar y programar
 
-```yaml
-orquestacion:
-  activo: true
-  horario: "0 7 * * *"          # cron, o null para ejecución manual
-  zona_horaria: "America/Bogota"
-  conexion_airflow: "hospital_dw_etl"
-  etiquetas: ["mi_proyecto"]
+```powershell
+python -m src.ejecutar_pipeline                 # Bronze → Silver
+python -m src.transformar --seleccion facturacion   # Gold + catálogo
 ```
 
-Reconstruya la imagen ETL. La fábrica de DAG creará `<pipeline.id>` en Airflow
-automáticamente (aparece pausado la primera vez). Las rutas de datos deben estar
-dentro de `data/` y `logs/`, y la carpeta `raw` debe existir en el equipo.
+Al publicar el cambio, la fábrica crea el DAG `<nombre>_etl_pipeline` (pausado la
+primera vez). Las rutas de datos deben estar dentro de `data/` y `logs/`.
 
-## 7. Capas Bronze y Gold (opcionales)
+## 5. Pruebas
 
-Bronze: agregue `bronze.ruta` y la tarea `bronze` después de `consolidar` (ver [Capa Bronze](capa_bronze.md)).
-
-
-Para modelos dimensionales con dbt, siga [Capa Gold](capa_gold.md), sección 5.
-
-## 8. Pruebas
-
-`tests/test_pipelines_ejemplo.py` valida automáticamente la configuración de
-cada carpeta de `pipelines/`. Para una prueba de extremo a extremo, use como
-modelo `tests/integracion/test_pipeline_ventas.py`.
+`tests/test_pipelines_ejemplo.py` valida la configuración de cada carpeta de
+`pipelines/`, y `tests/test_nuevo_pipeline.py` el propio generador. Para una prueba
+de extremo a extremo, use como modelo `tests/integracion/test_pipeline_ventas.py`.

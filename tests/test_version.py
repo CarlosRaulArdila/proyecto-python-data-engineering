@@ -34,7 +34,7 @@ def test_la_version_coincide_en_todos_los_archivos():
         ).group(1),
         "Dockerfile": re.search(r"^ARG ETL_VERSION=(\S+)", leer("Dockerfile"), re.M).group(1),
         "docker-compose.yml": re.search(
-            r"image: hospital-etl:\$\{ETL_IMAGE_TAG:-([^}]+)\}", leer("docker-compose.yml")
+            r"image: motor-etl:\$\{ETL_IMAGE_TAG:-([^}]+)\}", leer("docker-compose.yml")
         ).group(1),
     }
 

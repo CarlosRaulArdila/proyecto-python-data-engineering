@@ -143,7 +143,7 @@ def test_dag_id_duplicado(tmp_path):
          True),
         ("ejecutar_pipeline_etl", "Docker container failed: {'StatusCode': 137, 'Error': None}",
          False),
-        ("ejecutar_pipeline_etl", "404 Client Error: No such image: hospital-etl:9.9.9", False),
+        ("ejecutar_pipeline_etl", "404 Client Error: No such image: motor-etl:9.9.9", False),
         ("aplicar_migraciones", "Docker container failed: {'StatusCode': 1, 'Error': None}", False),
         ("ejecutar_pipeline_etl", None, False),
     ],
@@ -241,7 +241,7 @@ def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):
     assert gold.kwargs["environment"]["ETL_CONFIG_PATH"] == "pipelines/ventas/config.yaml"
     assert pipeline.kwargs["retries"] == 0
     assert pipeline.kwargs["image"] == (
-        "{{ var.value.get('ETL_IMAGEN_REPOSITORIO', 'hospital-etl') }}:" + fabrica.VERSION_MOTOR
+        "{{ var.value.get('ETL_IMAGEN_REPOSITORIO', 'motor-etl') }}:" + fabrica.VERSION_MOTOR
     )
     assert pipeline.kwargs["docker_conn_id"] is None
 

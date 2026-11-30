@@ -36,9 +36,9 @@ RUN echo "Parches del sistema: ${ACTUALIZACION_SO}" \
 
 # La version se declara DESPUES de instalar dependencias: cambiarla no
 # invalida las capas anteriores (no se vuelve a descargar nada).
-ARG ETL_VERSION=3.3.0
+ARG ETL_VERSION=4.0.0
 
-LABEL org.opencontainers.image.title="hospital-etl" \
+LABEL org.opencontainers.image.title="motor-etl" \
       org.opencontainers.image.version="${ETL_VERSION}" \
       org.opencontainers.image.description="Motor ETL modular configurable por YAML"
 
@@ -56,6 +56,6 @@ RUN mkdir -p data/raw data/processed data/rejected logs \
 USER etl
 
 # Comando por defecto: pipeline completo (config/config.yaml).
-# Migraciones: docker run ... hospital-etl:<version> python -m src.migrar
+# Migraciones: docker run ... motor-etl:<version> python -m src.migrar
 # Otro pipeline: docker run -e ETL_CONFIG_PATH=pipelines/ventas/config.yaml ...
 CMD ["python", "-m", "src.ejecutar_pipeline"]

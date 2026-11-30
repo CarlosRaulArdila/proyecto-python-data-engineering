@@ -5,7 +5,16 @@ y versionado semántico.
 
 ## [Sin publicar]
 
+## [4.0.0] - 2026-11-30 - Plantilla neutra: generador de pipelines, Airflow 3 y respaldos
+
 ### Añadido
+- **Generador de pipelines** (`python -m src.nuevo_pipeline crear <nombre>`): crea
+  `pipelines/<nombre>/` con `config.yaml` comentado, migraciones (tablas de control,
+  rechazos, vistas, **tabla Silver generada desde el esquema** y permisos mínimos del
+  usuario de servicio con su esquema `gold_<nombre>`), datos de ejemplo, README de pasos
+  y modelos dbt (fuente, staging, hechos incrementales y `dim_fecha`), y registra el
+  dominio en `dbt_project.yml`. `generar <nombre>` regenera tabla, permisos y modelos
+  faltantes tras editar el esquema. Plantillas en `plantillas/pipeline/`.
 - **Plataforma en el repositorio** (`despliegue/airflow/`): Airflow 3.4.0 (api-server,
   scheduler y dag-processor), warehouse PostgreSQL 16 y SeaweedFS 4.53 en un solo
   `docker-compose.yaml`, con la imagen de Airflow (`Dockerfile`) y `.env.example`.
@@ -25,6 +34,10 @@ y versionado semántico.
 - `dags/.airflowignore`: Airflow no analiza los módulos auxiliares (`etl_*.py`).
 
 ### Cambiado
+- **BREAKING: la imagen se llama `motor-etl`** (antes `hospital-etl`), porque el motor
+  no es específico de un sector: `ghcr.io/<dueño>/motor-etl:X.Y.Z`. Actualice la Variable
+  de Airflow `ETL_IMAGEN_REPOSITORIO`. Las imágenes `hospital-etl` publicadas siguen
+  disponibles. `hospital` y `ventas` quedan como pipelines de ejemplo.
 - La alerta de fallo de Airflow pasa a `dags/etl_alertas_airflow.py`, compartida por
   todos los DAG.
 - La fábrica de DAG usa el Task SDK de Airflow 3 (`airflow.sdk`), con compatibilidad
