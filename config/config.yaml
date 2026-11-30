@@ -5,7 +5,7 @@
 
 proyecto:
   nombre: "proyecto_python_data_engineering"
-  version: "2.1.0"
+  version: "3.0.0"
   entorno: "desarrollo"
 
 
@@ -55,6 +55,8 @@ ingesta:
 #   derivada:     la añade el pipeline; no se exige en la fuente
 #   longitud_max: longitud máxima para columnas de texto
 #   etiqueta:     nombre legible usado en los mensajes de rechazo
+#   seudonimizar: dato personal; se guarda como seudónimo HMAC
+#                 (ver docs/seudonimizacion.md)
 # Las columnas de las fuentes que no estén aquí se descartan
 # con un aviso en el log.
 # ============================================================
@@ -64,8 +66,11 @@ esquema:
     - nombre: "numero_historia"
       tipo: "texto"
       etiqueta: "Número de historia"
-      longitud_max: 20
-      descripcion: "Número de historia clínica"
+      # Dato personal (Ley 1581): se guarda como seudónimo HMAC-SHA256
+      # de 64 caracteres. Clave en la variable ETL_SEUDONIMIZACION_SECRET.
+      seudonimizar: true
+      longitud_max: 64
+      descripcion: "Seudónimo del número de historia clínica"
 
     - nombre: "fecha"
       tipo: "fecha"
@@ -204,6 +209,32 @@ orquestacion:
 
 
 # ============================================================
+# CAPA BRONZE
+# ------------------------------------------------------------
+# Copia fiel de cada archivo de origen en Parquet, particionada
+# por fuente y fecha de ingesta. ruta: "s3://bucket/prefijo"
+# (SeaweedFS, AWS S3...) o una carpeta local ("data/bronze").
+# Credenciales S3 solo en el entorno: ETL_S3_ENDPOINT,
+# ETL_S3_ACCESS_KEY, ETL_S3_SECRET_KEY. Ver docs/capa_bronze.md
+# ============================================================
+
+bronze:
+  ruta: "s3://etl-bronze/hospital"
+
+
+# ============================================================
+# CAPA GOLD (dbt)
+# ------------------------------------------------------------
+# Modelos dimensionales de transformaciones/models/hospital,
+# en el esquema gold_hospital. Ejecutar: python -m src.transformar
+# En Airflow: tarea transformar_gold, después de la carga Silver.
+# ============================================================
+
+transformaciones:
+  seleccion: "hospital"
+
+
+# ============================================================
 # RUTAS DEL PROYECTO
 # ============================================================
 
@@ -255,6 +286,10 @@ pipeline:
     - nombre: "consolidar"
       modulo: "src.consolidar_datos"
       funcion: "ejecutar_consolidacion"
+
+    - nombre: "bronze"
+      modulo: "src.bronze"
+      funcion: "escribir_bronze"
 
     - nombre: "limpiar"
       modulo: "src.limpiar_datos"

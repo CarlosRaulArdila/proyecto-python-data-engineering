@@ -3,6 +3,60 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [3.0.0] - 2026-11-29 - Fase 4: escala
+
+### Cambios incompatibles
+- `numero_historia` se guarda como seudónimo HMAC-SHA256 en Silver, rechazos, Bronze y Gold.
+  Cualquier consumidor del número en claro debe usar el seudónimo.
+- Los pipelines con columnas `seudonimizar: true` exigen `ETL_SEUDONIMIZACION_SECRET`, y los
+  que tienen `bronze.ruta` en S3 exigen `ETL_S3_*`: sin ellos, el pipeline falla.
+- Imagen `hospital-etl:3.0.0` (incluye dbt y pyarrow).
+
+### Actualizar desde 2.1.0
+1. Respaldo de la base (`pg_dump`).
+2. Generar `ETL_SEUDONIMIZACION_SECRET` (`.env` y Variable de Airflow) y guardarla en un
+   gestor de secretos.
+3. Como administrador: `python -m src.migrar` (V008) y `python -m src.seudonimizacion --convertir`.
+4. Crear los esquemas `gold_<dominio>` con `etl_service` como dueño y ejecutar
+   `python -m src.transformar --full-refresh`.
+5. Levantar SeaweedFS, crear el bucket `etl-bronze`, configurar `ETL_S3_*` y ejecutar
+   `python -m src.bronze --todos` en los pipelines incrementales.
+6. Construir `hospital-etl:3.0.0` y actualizar `dags/`.
+
+### Añadido
+- **Capa Gold con dbt** (`transformaciones/`, dbt-core 1.12.7 y dbt-postgres 1.11.0):
+  modelos en estrella por dominio, en los esquemas `gold_hospital` y `gold_ventas`.
+  - Hechos incrementales (`delete+insert` por `fecha_actualizacion`) y dimensiones con
+    claves sustitutas `md5`; `dim_fecha` generada a partir de los datos.
+  - Pruebas de datos: `unique`, `not_null`, `relationships`, `accepted_values` y pruebas
+    de negocio en SQL. `dbt build` falla si alguna no se cumple.
+  - `src/transformar.py` (`python -m src.transformar`) y sección `transformaciones` en
+    `config.yaml`.
+  - La fábrica de DAG agrega la tarea `transformar_gold` después de `ejecutar_pipeline_etl`
+    cuando el config tiene `transformaciones`.
+  - Documentación: `docs/capa_gold.md`.
+  - `python -m src.transformar --full-refresh` reconstruye también los hechos.
+- **Seudonimización de datos personales** (Ley 1581): `src/seudonimizacion.py`.
+  - Propiedad `seudonimizar: true` en el esquema; `numero_historia` se guarda como
+    HMAC-SHA256 (64 caracteres hex), aplicado en la consolidación: ningún archivo
+    intermedio, rechazo, tabla ni modelo Gold guarda el valor en claro.
+  - Clave en `ETL_SEUDONIMIZACION_SECRET` (`.env` y Variable de Airflow). Sin clave,
+    el pipeline falla antes de leer datos.
+  - Migración `V008`: `numero_historia` pasa a `VARCHAR(64)`.
+  - Conversión única de datos existentes, idempotente y en una transacción:
+    `python -m src.seudonimizacion --convertir`.
+  - Documentación: `docs/seudonimizacion.md`.
+- **Capa Bronze** (`src/bronze.py`, pyarrow 26.0.1): copia fiel de cada archivo de origen
+  en Parquet (`zstd`), particionada por `fuente` y `fecha_ingesta`, con columnas de linaje.
+  - Destino S3 compatible (SeaweedFS 4.53 en local; AWS S3 o Ceph solo con configuración)
+    o carpeta local. Credenciales en `ETL_S3_*`, nunca en el YAML.
+  - Idempotente por huella SHA-256: cada archivo se guarda una sola vez.
+  - Las columnas seudonimizadas también se seudonimizan en Bronze.
+  - Nueva tarea `bronze` después de `consolidar` en los dos pipelines.
+  - Carga inicial de los archivos actuales: `python -m src.bronze --todos`.
+  - Plantilla de identidades S3 de mínimo privilegio: `infraestructura/seaweedfs/`.
+  - Documentación: `docs/capa_bronze.md`.
+
 ## [2.1.0] - 2026-11-26 - Fase 3: operación autónoma
 
 ### Eliminado

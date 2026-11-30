@@ -88,7 +88,14 @@ Reconstruya la imagen ETL. La fábrica de DAG creará `<pipeline.id>` en Airflow
 automáticamente (aparece pausado la primera vez). Las rutas de datos deben estar
 dentro de `data/` y `logs/`, y la carpeta `raw` debe existir en el equipo.
 
-## 7. Pruebas
+## 7. Capas Bronze y Gold (opcionales)
+
+Bronze: agregue `bronze.ruta` y la tarea `bronze` después de `consolidar` (ver [Capa Bronze](capa_bronze.md)).
+
+
+Para modelos dimensionales con dbt, siga [Capa Gold](capa_gold.md), sección 5.
+
+## 8. Pruebas
 
 `tests/test_pipelines_ejemplo.py` valida automáticamente la configuración de
 cada carpeta de `pipelines/`. Para una prueba de extremo a extremo, use como

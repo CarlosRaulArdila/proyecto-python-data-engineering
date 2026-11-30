@@ -41,7 +41,11 @@ CLAVES_COLUMNA = {
     "derivada",
     "longitud_max",
     "descripcion",
+    "seudonimizar",
 }
+
+# Longitud de un seudónimo HMAC-SHA256 en hexadecimal (src/seudonimizacion.py)
+LONGITUD_SEUDONIMO = 64
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,7 @@ class Columna:
     longitud_max: int | None = None
     descripcion: str | None = None
     etiqueta: str | None = None  # nombre legible para los mensajes de validación
+    seudonimizar: bool = False   # se guarda como seudónimo HMAC (datos personales)
 
 
 @dataclass(frozen=True)
@@ -75,6 +80,10 @@ class Esquema:
     def de_fuente(self) -> list[str]:
         """Columnas que deben venir en cada archivo de origen."""
         return [c.nombre for c in self.columnas if not c.derivada]
+
+    @property
+    def seudonimizadas(self) -> list[str]:
+        return [c.nombre for c in self.columnas if c.seudonimizar]
 
     def de_tipo(self, *tipos: str) -> list[str]:
         return [c.nombre for c in self.columnas if c.tipo in tipos]
@@ -212,6 +221,20 @@ def construir_esquema(definicion: dict) -> Esquema:
 
         if item["nombre"] in vistos:
             raise ValueError(f"Columna duplicada en el esquema: {item['nombre']}")
+
+        if item.get("seudonimizar"):
+            if item["tipo"] != "texto":
+                raise ValueError(
+                    f"La columna '{item['nombre']}' tiene 'seudonimizar: true': "
+                    "solo se admite en columnas de tipo texto."
+                )
+
+            if item.get("longitud_max") and item["longitud_max"] < LONGITUD_SEUDONIMO:
+                raise ValueError(
+                    f"La columna '{item['nombre']}' se seudonimiza (seudónimo de "
+                    f"{LONGITUD_SEUDONIMO} caracteres): su longitud_max debe ser al menos "
+                    f"{LONGITUD_SEUDONIMO}, y la columna de la tabla también."
+                )
 
         vistos.add(item["nombre"])
         columnas.append(Columna(**item))

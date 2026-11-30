@@ -1,0 +1,15 @@
+# Conexión de dbt: usa las MISMAS variables de entorno que el motor ETL
+# (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD). Sin secretos aquí.
+etl_gold:
+  target: principal
+  outputs:
+    principal:
+      type: postgres
+      host: "{{ env_var('DB_HOST') }}"
+      port: "{{ env_var('DB_PORT') | as_number }}"
+      dbname: "{{ env_var('DB_NAME') }}"
+      user: "{{ env_var('DB_USER') }}"
+      password: "{{ env_var('DB_PASSWORD') }}"
+      schema: "gold"
+      threads: 4
+      connect_timeout: 15

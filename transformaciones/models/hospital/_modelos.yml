@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: hospital__dim_hospital
+    description: "Hospitales de origen (fuentes del pipeline)."
+    columns:
+      - name: hospital_key
+        tests: [unique, not_null]
+      - name: nombre_hospital
+        tests: [unique, not_null]
+
+  - name: hospital__dim_especialidad
+    description: "Especialidades quirúrgicas."
+    columns:
+      - name: especialidad_key
+        tests: [unique, not_null]
+
+  - name: hospital__dim_tecnica_anestesica
+    description: "Técnicas anestésicas."
+    columns:
+      - name: tecnica_key
+        tests: [unique, not_null]
+
+  - name: hospital__dim_fecha
+    description: "Calendario continuo (sin huecos) entre la primera y la última fecha."
+    columns:
+      - name: fecha_key
+        tests: [unique, not_null]
+
+  - name: hospital__fct_procedimientos
+    description: >
+      Un procedimiento por fila, con claves hacia las dimensiones.
+      Carga incremental por fecha_actualizacion.
+    columns:
+      - name: procedimiento_key
+        tests: [unique, not_null]
+      - name: paciente_id
+        description: "Seudónimo HMAC-SHA256 del número de historia (Ley 1581): permite contar pacientes sin identificarlos."
+        tests: [not_null]
+      - name: fecha_key
+        tests:
+          - not_null
+          - relationships: {arguments: {to: ref('hospital__dim_fecha'), field: fecha_key}}
+      - name: hospital_key
+        tests:
+          - relationships: {arguments: {to: ref('hospital__dim_hospital'), field: hospital_key}}
+      - name: especialidad_key
+        tests:
+          - relationships: {arguments: {to: ref('hospital__dim_especialidad'), field: especialidad_key}}
+      - name: tecnica_key
+        tests:
+          - relationships: {arguments: {to: ref('hospital__dim_tecnica_anestesica'), field: tecnica_key}}
+      - name: grupo_etario
+        tests:
+          - accepted_values: {arguments: {values: ['0-17', '18-39', '40-59', '60+']}}
+      - name: duracion_minutos
+        tests: [not_null]

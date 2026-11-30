@@ -22,11 +22,14 @@ Entre sus configuraciones se encuentran:
 | `proyecto` | Nombre, versión y entorno. |
 | `fuentes` | Fuentes de entrada: `nombre` (se guarda en `hospital_origen`) y `archivo` (nombre exacto) o `patron` (comodines, para lotes). |
 | `ingesta` | `modo`: `completa` (todos los archivos en cada ejecución) o `incremental` (solo archivos no cargados antes, por hash SHA-256). |
-| `esquema` | Contrato de datos: columnas en orden, `tipo` (texto, entero, decimal, fecha, booleano), `obligatoria`, `derivada`, `longitud_max` y `descripcion`. |
+| `esquema` | Contrato de datos: columnas en orden, `tipo` (texto, entero, decimal, fecha, booleano), `obligatoria`, `derivada`, `longitud_max`, `seudonimizar` y `descripcion`. |
+| `seudonimizacion` | Opcional: `clave_env`, nombre de la variable con la clave HMAC (por defecto `ETL_SEUDONIMIZACION_SECRET`). Ver [Seudonimización](seudonimizacion.md). |
 | `reglas` | Reglas de negocio: `columna`, `tipo` (`rango`, `valores_permitidos`, `patron`), sus parámetros y el `mensaje` de rechazo. Se suman a las reglas automáticas del esquema. |
 | `calidad` | Umbrales: `max_porcentaje_rechazo` (0-100), `min_registros_extraidos` y `accion` (`fallar`: no carga; `advertir`: carga y anota en `etl_auditoria.advertencias`). |
 | `alertas` | `notificar_en` (estados que generan alerta) y `canales`: `email` (`destinatarios` o `destinatarios_env`) y `webhook` (`formato`, `url_env`). Los secretos van en variables de entorno. |
 | `orquestacion` | Para la fábrica de DAG de Airflow: `activo`, `dag_id`, `horario` (cron o null), `zona_horaria`, `reintentos_migraciones`, `minutos_entre_reintentos`, `tiempo_maximo_minutos`, `conexion_airflow`, `etiquetas`. |
+| `bronze` | Capa Bronze: `ruta` (`s3://bucket/prefijo` o carpeta local) y `compresion` opcional. Credenciales en `ETL_S3_*`. Ver [Capa Bronze](capa_bronze.md). |
+| `transformaciones` | Capa Gold: `seleccion` (selector de dbt, normalmente el dominio). Si existe, Airflow agrega la tarea `transformar_gold`. Ver [Capa Gold](capa_gold.md). |
 | `rutas` | Carpetas `raw`, `processed`, `rejected` y `logs` (relativas a la raíz o absolutas). |
 | `archivos` | Nombres de los archivos generados, incluido `conflictos_clave`. |
 | `pipeline.id` | Identificador del pipeline en la auditoría. |
@@ -123,7 +126,7 @@ El archivo `.env` no debe publicarse ni compartirse.
 
 El proyecto utiliza `Dockerfile` para construir la imagen:
 
-`hospital-etl:2.1.0` (la versión se pasa con `--build-arg ETL_VERSION`)
+`hospital-etl:3.0.0` (la versión se pasa con `--build-arg ETL_VERSION`)
 
 Airflow ejecuta esta imagen mediante `DockerOperator`.
 
@@ -156,7 +159,11 @@ y cualquier otro archivo con secretos estén excluidos de Git.
 
 No incluir datos reales de pacientes en ejemplos, pruebas o documentación.
 
+`numero_historia` se guarda seudonimizado (HMAC-SHA256). La clave va en
+`ETL_SEUDONIMIZACION_SECRET` (`.env` y Variable de Airflow), nunca en el YAML.
+Ver [Seudonimización](seudonimizacion.md).
+
 ## 9. Estado
 
 Documento elaborado a partir de la configuración del proyecto
-hospitalario, versión 2.1.0.
+hospitalario, versión 3.0.0.

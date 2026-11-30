@@ -19,6 +19,12 @@ import yaml
 from sqlalchemy import create_engine, text
 
 from src.conexion_db import construir_url
+from src.seudonimizacion import seudonimizar_valor
+
+
+def seudonimo(valor):
+    """Seudónimo que el pipeline guarda para un número de historia de prueba."""
+    return seudonimizar_valor(valor, os.environ["ETL_SEUDONIMIZACION_SECRET"].encode())
 
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -95,6 +101,8 @@ def crear_proyecto(tmp_path, ajustar=None):
     for fuente in config["fuentes"]:
         shutil.copy(RAIZ / "tests" / "datos" / fuente["archivo"], raw / fuente["archivo"])
 
+    # Bronze en una carpeta temporal (las pruebas no necesitan S3)
+    config["bronze"] = {"ruta": str(tmp_path / "bronze")}
     config["rutas"] = {
         "raw": str(raw),
         "processed": str(tmp_path / "processed"),
@@ -140,7 +148,7 @@ def test_migraciones_actualizan_una_base_de_la_version_anterior(engine):
             "WHERE table_name = 'hospital_registros'"
         )).scalars())
 
-    assert versiones == [1, 2, 3, 4, 5, 6, 7]
+    assert versiones == [1, 2, 3, 4, 5, 6, 7, 8]
     assert filas == 1
     assert {"fecha_creacion", "fecha_actualizacion"} <= columnas
 
@@ -192,9 +200,10 @@ def test_pipeline_completo_idempotente_e_incremental(engine, proyecto_temporal):
         operaciones = conexion.execute(text(
             "SELECT operaciones_bd FROM etl_auditoria ORDER BY id DESC LIMIT 1"
         )).scalar()
-        edad = conexion.execute(text(
-            "SELECT edad FROM hospital_registros WHERE numero_historia = '001001'"
-        )).scalar()
+        edad = conexion.execute(
+            text("SELECT edad FROM hospital_registros WHERE numero_historia = :id"),
+            {"id": seudonimo("001001")},
+        ).scalar()
 
     assert operaciones == 1
     assert edad == 46
@@ -406,14 +415,15 @@ def test_historial_de_rechazos(engine, proyecto_temporal):
         SELECT r.tipo, r.motivo, r.fuente, r.registro->>'numero_historia'
         FROM etl_rechazos r
         WHERE r.run_id = (SELECT run_id FROM etl_auditoria ORDER BY id DESC LIMIT 1)
-        ORDER BY 4
     """)
 
-    assert [tuple(f) for f in filas] == [
-        ("incompleto", "Campos obligatorios vacíos: edad", "Hospital 2", "002003"),
-        ("incompleto", "Campos obligatorios vacíos: tecnica_anestesica", "Hospital 2", "002004"),
-        ("duplicado", "Registro duplicado exacto", "Hospital 3", "003004"),
-    ]
+    # El historial de rechazos tampoco guarda el número de historia en claro
+    assert sorted(tuple(f) for f in filas) == sorted([
+        ("incompleto", "Campos obligatorios vacíos: edad", "Hospital 2", seudonimo("002003")),
+        ("incompleto", "Campos obligatorios vacíos: tecnica_anestesica", "Hospital 2",
+         seudonimo("002004")),
+        ("duplicado", "Registro duplicado exacto", "Hospital 3", seudonimo("003004")),
+    ])
 
     # Cada ejecución conserva su propio historial (no se sobrescribe)
     por_ejecucion = consultar(
@@ -423,10 +433,12 @@ def test_historial_de_rechazos(engine, proyecto_temporal):
     assert all(cantidad == 3 for _, cantidad in por_ejecucion)
 
     # El registro original completo se conserva (el vacío queda como null)
-    registro = consultar(
-        engine,
-        "SELECT registro FROM etl_rechazos WHERE registro->>'numero_historia' = '002003' LIMIT 1",
-    )[0][0]
+    with engine.connect() as conexion:
+        registro = conexion.execute(
+            text("SELECT registro FROM etl_rechazos "
+                 "WHERE registro->>'numero_historia' = :id LIMIT 1"),
+            {"id": seudonimo("002003")},
+        ).scalar()
 
     assert registro["edad"] is None
     assert registro["especialidad"] == "Traumatologia"
@@ -460,3 +472,140 @@ def test_vistas_de_operacion_y_tablero(engine, proyecto_temporal, tmp_path):
     salida = tmp_path / "tablero.html"
     resultado = ejecutar("src.tablero", {**entorno, "ETL_TABLERO_SALIDA": str(salida)})
     assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+
+def test_capa_gold_con_dbt(engine, proyecto_temporal):
+
+    entorno, _ = proyecto_temporal
+
+    reiniciar_base(engine)
+    with engine.begin() as conexion:
+        conexion.execute(text("DROP SCHEMA IF EXISTS gold_hospital CASCADE"))
+
+    assert ejecutar("src.migrar").returncode == 0
+    assert ejecutar("src.ejecutar_pipeline", entorno).returncode == 0
+
+    resultado = ejecutar("src.transformar", entorno)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    conteos = dict(consultar(engine, """
+        SELECT 'hechos', count(*) FROM gold_hospital.fct_procedimientos
+        UNION ALL SELECT 'hospitales', count(*) FROM gold_hospital.dim_hospital
+        UNION ALL SELECT 'especialidades', count(*) FROM gold_hospital.dim_especialidad
+    """))
+    assert conteos == {"hechos": 12, "hospitales": 3, "especialidades": 3}
+
+    # Una consulta típica de BI sobre el modelo dimensional
+    por_hospital = dict(consultar(engine, """
+        SELECT h.nombre_hospital, count(*)
+        FROM gold_hospital.fct_procedimientos f
+        JOIN gold_hospital.dim_hospital h USING (hospital_key)
+        GROUP BY 1
+    """))
+    assert por_hospital == {"Hospital 1": 5, "Hospital 2": 3, "Hospital 3": 4}
+
+    # Re-ejecución sin cambios: idempotente
+    assert ejecutar("src.transformar", entorno).returncode == 0
+    assert consultar(engine, "SELECT count(*) FROM gold_hospital.fct_procedimientos")[0][0] == 12
+
+
+def test_seudonimizacion_de_numero_historia(engine, proyecto_temporal, tmp_path):
+
+    entorno, _ = proyecto_temporal
+
+    reiniciar_base(engine)
+    assert ejecutar("src.migrar").returncode == 0
+    resultado = ejecutar("src.ejecutar_pipeline", entorno)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    # 1. Ningún valor en claro en la base ni en los archivos intermedios
+    valores = {fila[0] for fila in consultar(
+        engine, "SELECT numero_historia FROM hospital_registros"
+    )}
+    assert len(valores) == 12 and all(len(valor) == 64 for valor in valores)
+    assert seudonimo("001001") in valores
+
+    intermedios = "".join(
+        ruta.read_text(encoding="utf-8-sig")
+        for carpeta in ("processed", "rejected")
+        for ruta in (tmp_path / carpeta).glob("*.csv")
+    )
+    assert "001001" not in intermedios and "002003" not in intermedios
+
+    # 2. Sin clave, el pipeline no arranca (no carga datos en claro)
+    sin_clave = ejecutar("src.ejecutar_pipeline", {**entorno, "ETL_SEUDONIMIZACION_SECRET": ""})
+    assert sin_clave.returncode != 0
+    assert "ETL_SEUDONIMIZACION_SECRET" in sin_clave.stdout + sin_clave.stderr
+
+
+def test_conversion_de_datos_existentes(engine, proyecto_temporal):
+
+    entorno, _ = proyecto_temporal
+
+    reiniciar_base(engine)
+    assert ejecutar("src.migrar").returncode == 0
+
+    # Datos cargados antes de la seudonimización (en claro)
+    with engine.begin() as conexion:
+        conexion.execute(text("""
+            INSERT INTO hospital_registros (numero_historia, fecha, edad, especialidad,
+                tecnica_anestesica, duracion_minutos, hospital_origen)
+            VALUES ('001001', '2026-01-10', 45, 'Cirugia', 'General', 90, 'Hospital 1'),
+                   ('001002', '2026-01-11', 30, 'Urologia', 'Regional', 60, 'Hospital 1')
+        """))
+        conexion.execute(text("""
+            INSERT INTO etl_rechazos (run_id, pipeline_id, tipo, motivo, fuente, registro)
+            VALUES (gen_random_uuid(), 'hospital_etl_pipeline', 'incompleto', 'x', 'Hospital 2',
+                    '{"numero_historia": "002003", "edad": null}')
+        """))
+
+    convertir = subprocess.run(
+        [sys.executable, "-m", "src.seudonimizacion", "--convertir"],
+        cwd=RAIZ, env={**os.environ, **entorno}, capture_output=True, text=True, timeout=120,
+    )
+    assert convertir.returncode == 0, convertir.stdout + convertir.stderr
+
+    assert {f[0] for f in consultar(engine, "SELECT numero_historia FROM hospital_registros")} == {
+        seudonimo("001001"), seudonimo("001002")
+    }
+    assert consultar(engine, "SELECT registro->>'numero_historia' FROM etl_rechazos")[0][0] == (
+        seudonimo("002003")
+    )
+
+    # Idempotente: una segunda conversión no cambia nada
+    otra = subprocess.run(
+        [sys.executable, "-m", "src.seudonimizacion", "--convertir"],
+        cwd=RAIZ, env={**os.environ, **entorno}, capture_output=True, text=True, timeout=120,
+    )
+    assert otra.returncode == 0
+    assert "0 valores distintos" in otra.stdout + otra.stderr
+
+    # La carga posterior reconoce los registros convertidos (UPSERT, sin duplicar)
+    assert ejecutar("src.ejecutar_pipeline", entorno).returncode == 0
+    assert consultar(engine, "SELECT count(*) FROM hospital_registros")[0][0] == 12
+
+
+def test_capa_bronze(engine, proyecto_temporal, tmp_path):
+
+    import pyarrow.parquet as pq
+
+    entorno, _ = proyecto_temporal
+
+    reiniciar_base(engine)
+    assert ejecutar("src.migrar").returncode == 0
+
+    # Modo completa: se releen todos los archivos en cada ejecución,
+    # pero Bronze guarda cada uno una sola vez
+    for _ in range(2):
+        resultado = ejecutar("src.ejecutar_pipeline", entorno)
+        assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    archivos = sorted((tmp_path / "bronze").rglob("*.parquet"))
+    assert len(archivos) == 3
+    assert {a.parent.parent.name for a in archivos} == {
+        "fuente=Hospital_1", "fuente=Hospital_2", "fuente=Hospital_3"
+    }
+
+    tabla = pq.read_table(archivos[0]).to_pylist()
+    assert all(len(fila["numero_historia"]) == 64 for fila in tabla if fila["numero_historia"])
+    assert {"_hash_sha256", "_run_id", "_fecha_ingesta", "_fila"} <= set(tabla[0])

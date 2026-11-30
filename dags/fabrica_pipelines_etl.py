@@ -4,7 +4,8 @@ Fábrica de DAG: crea un DAG de Airflow por cada pipeline del proyecto.
 - Descubre config/config.yaml y pipelines/<nombre>/config.yaml (montados
   en el scheduler en ETL_CONFIGS_DIR, por defecto /opt/airflow/proyecto_etl).
 - Cada DAG ejecuta, con la imagen del motor ETL:
-      aplicar_migraciones  >>  ejecutar_pipeline_etl
+      aplicar_migraciones  >>  ejecutar_pipeline_etl  [>>  transformar_gold]
+  (transformar_gold solo si el config.yaml tiene la sección `transformaciones`)
 - Horario, zona horaria, reintentos y conexión se leen de la sección
   `orquestacion` de cada config.yaml (ver etl_fabrica_config.py).
 
@@ -66,6 +67,12 @@ ENTORNO_ALERTAS = {
     "ETL_SMTP_USUARIO": "{{ var.value.get('ETL_SMTP_USUARIO', '') }}",
     "ETL_SMTP_CLAVE": "{{ var.value.get('ETL_SMTP_PASSWORD', '') }}",
     "ETL_ALERTA_DESTINATARIOS": "{{ var.value.get('ETL_ALERTA_DESTINATARIOS', '') }}",
+    # Clave HMAC de seudonimización (el nombre contiene "secret": Airflow la oculta)
+    "ETL_SEUDONIMIZACION_SECRET": "{{ var.value.get('ETL_SEUDONIMIZACION_SECRET', '') }}",
+    # Capa Bronze en almacenamiento S3 compatible (SeaweedFS)
+    "ETL_S3_ENDPOINT": "{{ var.value.get('ETL_S3_ENDPOINT', '') }}",
+    "ETL_S3_ACCESS_KEY": "{{ var.value.get('ETL_S3_ACCESS_KEY', '') }}",
+    "ETL_S3_SECRET_KEY": "{{ var.value.get('ETL_S3_SECRET_KEY', '') }}",
 }
 
 
@@ -186,6 +193,19 @@ def crear_dag(spec: EspecificacionDag) -> DAG:
         )
 
         aplicar_migraciones >> ejecutar_pipeline
+
+        if spec.transformaciones:
+            # Capa Gold (dbt). Solo corre si la carga terminó bien; si falla,
+            # la carga Silver ya está hecha y no se repite.
+            transformar_gold = DockerOperator(
+                task_id="transformar_gold",
+                command=["python", "-m", "src.transformar"],
+                retries=1,
+                retry_delay=timedelta(minutes=spec.minutos_entre_reintentos),
+                execution_timeout=timedelta(minutes=spec.tiempo_maximo_minutos),
+                **comunes,
+            )
+            ejecutar_pipeline >> transformar_gold
 
     return dag
 

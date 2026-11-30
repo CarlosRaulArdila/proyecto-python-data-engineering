@@ -1,0 +1,18 @@
+{
+  "identities": [
+    {
+      "name": "etl_bronze",
+      "credentials": [
+        {
+          "accessKey": "etl_bronze",
+          "secretKey": "REEMPLAZAR_POR_UN_SECRETO_ALEATORIO"
+        }
+      ],
+      "actions": [
+        "Read:etl-bronze",
+        "Write:etl-bronze",
+        "List:etl-bronze"
+      ]
+    }
+  ]
+}

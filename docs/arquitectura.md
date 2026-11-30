@@ -18,10 +18,13 @@ flowchart TD
     I[Apache Airflow] --> J[DockerOperator]
     J --> M[Migraciones SQL]
     M --> H
-    J --> K[Contenedor hospital-etl:2.1.0]
+    J --> K[Contenedor hospital-etl:3.0.0]
     K --> C
     K --> L[Auditoría ETL]
     L --> H
+    H --> N[dbt: modelos Gold]
+    N --> O[(gold_hospital / gold_ventas)]
+    O --> P[BI y analítica]
 
 3. Componentes tecnológicos
 ComponenteTecnologíaResponsabilidad
@@ -43,11 +46,13 @@ PruebasPytestValidación del código
 5. Rechazos: separación de registros que no cumplen los criterios.
 6. Carga incremental: inserción o actualización de registros en PostgreSQL.
 7. Auditoría: almacenamiento de los metadatos y resultados de cada ejecución.
+8. Capa Bronze: copia fiel de cada archivo de origen en Parquet, en almacenamiento S3 (SeaweedFS), justo después de la consolidación. Ver capa_bronze.md.
+9. Capa Gold: dbt construye los modelos dimensionales (hechos y dimensiones) a partir de Silver y ejecuta sus pruebas de datos. Ver capa_gold.md.
 
 5. Orquestación
 Airflow administra el DAG hospital_etl_pipeline.
 
-El DAG utiliza DockerOperator para ejecutar la imagen hospital-etl:2.1.0 en dos tareas: aplicar_migraciones y ejecutar_pipeline_etl.
+El DAG utiliza DockerOperator para ejecutar la imagen hospital-etl:3.0.0 en tres tareas: aplicar_migraciones, ejecutar_pipeline_etl y transformar_gold (esta última solo si el config.yaml tiene la sección transformaciones).
 
 Dentro del contenedor, src/ejecutar_pipeline.py ejecuta las etapas en el mismo proceso, en el orden declarado en config.yaml. Cada etapa devuelve sus métricas como un diccionario, sin depender del texto que imprime.
 
@@ -89,4 +94,4 @@ Las cero operaciones de base de datos corresponden a una nueva ejecución sin ca
 9. Estado
 Arquitectura funcional validada en entorno local de desarrollo.
 
-Versión documentada: 2.1.0.
+Versión documentada: 3.0.0.

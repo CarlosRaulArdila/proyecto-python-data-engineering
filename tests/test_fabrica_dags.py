@@ -47,6 +47,17 @@ def config_minima(**orquestacion):
     }
 
 
+def test_transformaciones_solo_si_hay_seccion():
+
+    sin = fabrica.especificacion("x", config_minima())
+    con_config = config_minima()
+    con_config["transformaciones"] = {"seleccion": "x"}
+    con = fabrica.especificacion("x", con_config)
+
+    assert sin.transformaciones is False
+    assert con.transformaciones is True
+
+
 def test_valores_por_defecto():
 
     spec = fabrica.especificacion("pipelines/x/config.yaml", config_minima())
@@ -217,9 +228,12 @@ def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):
     assert ventas.kwargs["catchup"] is False
     assert "ventas" in ventas.kwargs["tags"]
 
-    migraciones, pipeline = ventas.tareas
+    migraciones, pipeline, gold = ventas.tareas
     assert migraciones.kwargs["task_id"] == "aplicar_migraciones"
     assert migraciones.siguientes == ["ejecutar_pipeline_etl"]
+    assert pipeline.siguientes == ["transformar_gold"]
+    assert gold.kwargs["command"] == ["python", "-m", "src.transformar"]
+    assert gold.kwargs["environment"]["ETL_CONFIG_PATH"] == "pipelines/ventas/config.yaml"
     assert pipeline.kwargs["retries"] == 0
     assert pipeline.kwargs["image"] == f"hospital-etl:{fabrica.VERSION_MOTOR}"
 
@@ -227,6 +241,10 @@ def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):
     assert entorno["ETL_CONFIG_PATH"] == "pipelines/ventas/config.yaml"
     assert entorno["DB_PASSWORD"] == "{{ conn.hospital_dw_etl.password }}"
     assert entorno["ETL_SMTP_CLAVE"] == "{{ var.value.get('ETL_SMTP_PASSWORD', '') }}"
+    assert entorno["ETL_SEUDONIMIZACION_SECRET"] == (
+        "{{ var.value.get('ETL_SEUDONIMIZACION_SECRET', '') }}"
+    )
+    assert entorno["ETL_S3_SECRET_KEY"] == "{{ var.value.get('ETL_S3_SECRET_KEY', '') }}"
 
     montajes = {m["target"]: m for m in pipeline.kwargs["mounts"]}
     assert montajes["/app/data/ventas/raw"]["read_only"] is True
