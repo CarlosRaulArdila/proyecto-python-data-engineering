@@ -3,6 +3,25 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [3.2.0] - 2026-11-29 - Fase 6: observabilidad y catálogo
+
+### Añadido
+- **Frescura de las fuentes** (`src/frescura.py`): nueva etapa final `evaluar_frescura`
+  que avisa (alerta `ADVERTENCIA`) o falla cuando una fuente pasa más de
+  `frescura.max_horas` sin enviar datos nuevos (huellas SHA-256 no vistas). Umbrales por
+  fuente con `por_fuente`. Consulta manual: `python -m src.frescura`. Sin permisos nuevos.
+- Tabla **Frescura de las fuentes** en el tablero de operación.
+- **Catálogo de datos**: cada `dbt build` exitoso genera `data/catalogo/<dominio>.html`
+  (documentación de dbt autocontenida, con linaje) y guarda las descripciones como
+  comentarios en PostgreSQL (`persist_docs`).
+- Descripción de todas las tablas y columnas de Silver y Gold.
+- Pruebas `assert_<dominio>_gold_al_dia_con_silver`: fallan si Gold se atrasa frente a Silver.
+- Documentación: `docs/observabilidad.md`.
+
+### Cambiado
+- `registrar_ingesta` deja de ser la última etapa: la sigue `evaluar_frescura`.
+- El reproceso desde Bronze omite la etapa de frescura.
+
 ## [3.1.1] - 2026-11-29
 
 ### Seguridad

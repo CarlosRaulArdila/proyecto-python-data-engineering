@@ -88,3 +88,12 @@ def test_main_sin_seccion(monkeypatch):
     monkeypatch.setattr("src.registro_logs.configurar_logging", lambda: None)
 
     assert transformar.main([]) == 0
+
+
+def test_destino_del_catalogo(tmp_path):
+
+    config = {"transformaciones": {"catalogo": str(tmp_path)}}
+
+    assert transformar.destino_catalogo("ventas", config) == tmp_path / "ventas.html"
+    assert transformar.destino_catalogo("x", {"transformaciones": {"catalogo": False}}) is None
+    assert transformar.destino_catalogo("x", {}).name == "x.html"  # por defecto data/catalogo

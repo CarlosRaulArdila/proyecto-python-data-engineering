@@ -54,7 +54,12 @@ cd transformaciones
 dbt build --select hospital --full-refresh --project-dir . --profiles-dir .
 ```
 
-## 4. Permisos
+## 4. Catálogo y documentación
+
+Cada build genera `data/catalogo/<dominio>.html` y guarda las descripciones como
+comentarios en PostgreSQL. Ver [Observabilidad](observabilidad.md).
+
+## 5. Permisos
 
 El administrador crea los esquemas Gold con `etl_service` como dueño
 (dbt necesita crear y reemplazar tablas dentro de ellos):
@@ -67,7 +72,7 @@ CREATE SCHEMA IF NOT EXISTS gold_ventas AUTHORIZATION etl_service;
 `etl_service` sigue sin DDL fuera de Gold. Los usuarios de BI deberían tener
 solo `USAGE` y `SELECT` sobre los esquemas Gold.
 
-## 5. Agregar Gold a un pipeline nuevo
+## 6. Agregar Gold a un pipeline nuevo
 
 1. Cree `transformaciones/models/<dominio>/` con `_fuentes.yml`, staging,
    dimensiones, hechos y `_modelos.yml` (use `ventas` como modelo).

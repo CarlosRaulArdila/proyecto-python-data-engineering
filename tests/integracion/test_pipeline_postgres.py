@@ -648,3 +648,38 @@ def test_reproceso_desde_bronze(engine, proyecto_temporal, tmp_path):
     assert consultar(engine, "SELECT orquestador, estado FROM etl_auditoria "
                              "ORDER BY id DESC LIMIT 1")[0] == ("reproceso", "EXITOSO")
     assert not list((tmp_path / "reproceso").glob("reproceso_*"))  # carpeta temporal borrada
+
+
+def test_frescura_de_las_fuentes(engine, tmp_path):
+
+    def con_frescura(config):
+        config["frescura"] = {"max_horas": 48, "accion": "advertir",
+                              "por_fuente": {"Hospital 3": 1}}
+
+    entorno, _ = crear_proyecto(tmp_path, con_frescura)
+
+    reiniciar_base(engine)
+    assert ejecutar("src.migrar").returncode == 0
+    assert ejecutar("src.ejecutar_pipeline", entorno).returncode == 0
+
+    # Recién llegados: todas al día, sin advertencias
+    assert consultar(engine, "SELECT estado, advertencias FROM etl_auditoria "
+                             "ORDER BY id DESC LIMIT 1")[0] == ("EXITOSO", None)
+
+    # Hospital 3 no envía nada nuevo desde hace 5 horas (su máximo es 1 h)
+    with engine.begin() as conexion:
+        conexion.execute(text(
+            "UPDATE etl_archivos_procesados SET fecha_registro = now() - interval '5 hours' "
+            "WHERE fuente = 'Hospital 3'"
+        ))
+
+    assert ejecutar("src.ejecutar_pipeline", entorno).returncode == 0
+    estado, advertencias = consultar(
+        engine, "SELECT estado, advertencias FROM etl_auditoria ORDER BY id DESC LIMIT 1"
+    )[0]
+    assert estado == "EXITOSO"
+    assert advertencias == "Fuentes sin datos nuevos: Hospital 3: 5 h sin datos nuevos (máximo 1 h)"
+
+    consulta = ejecutar("src.frescura", entorno)
+    assert consulta.returncode == 1
+    assert "DESACTUALIZADA" in consulta.stdout + consulta.stderr

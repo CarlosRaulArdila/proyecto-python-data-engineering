@@ -43,7 +43,7 @@ from src.configuracion import BASE_DIR, CONFIG, resolver_ruta
 
 logger = logging.getLogger(__name__)
 
-TAREAS_EXCLUIDAS = {"src.bronze", "src.ingesta:registrar_ingesta"}
+TAREAS_EXCLUIDAS = {"src.bronze", "src.ingesta:registrar_ingesta", "src.frescura"}
 PATRON_OBJETO = re.compile(
     r"fuente=(?P<fuente>[^/]+)/fecha_ingesta=(?P<fecha>\d{4}-\d{2}-\d{2})/"
     r"(?P<archivo>.+)__(?P<huella>[0-9a-f]{16})\.parquet$"

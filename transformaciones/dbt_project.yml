@@ -29,6 +29,11 @@ vars:
 models:
   etl_gold:
     +materialized: table
+    # Las descripciones del catálogo también quedan como comentarios en
+    # PostgreSQL: las ven Power BI, DBeaver y cualquier cliente SQL.
+    +persist_docs:
+      relation: true
+      columns: true
     hospital:
       +schema: gold_hospital
     ventas:

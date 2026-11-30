@@ -86,6 +86,10 @@ Continuous delivery (v3.1.0): pushing a `vX.Y.Z` tag publishes the image to GitH
 Registry (with SBOM and provenance) and Airflow pulls it from there; Silver and Gold can be
 rebuilt from Bronze with `python -m src.reprocesar`. See `docs/entrega_continua.md`.
 
+Observability (v3.2.0): alerts when a source stops sending new data (per-source freshness
+thresholds), a dbt test that fails if Gold falls behind Silver, and a self-contained data
+catalog with lineage (`data/catalogo/<domain>.html`). See `docs/observabilidad.md`.
+
 Run another pipeline by pointing to its configuration:
 
 ETL_CONFIG_PATH=pipelines/ventas/config.yaml python -m src.migrar
@@ -207,7 +211,7 @@ The compose warehouse listens on host port 5435 by default (`WAREHOUSE_PORT`) to
 Docker and Airflow Execution
 The project includes a Docker image for executing the ETL application:
 
-docker build --build-arg ETL_VERSION=3.1.1 -t hospital-etl:3.1.1 .
+docker build --build-arg ETL_VERSION=3.2.0 -t hospital-etl:3.2.0 .
 
 The Airflow DAG factory (`dags/fabrica_pipelines_etl.py`) creates one DAG per pipeline config; each runs `aplicar_migraciones` >> `ejecutar_pipeline_etl` with this image. Rebuild the image after updating the code.
 
@@ -309,5 +313,5 @@ Future Improvements
 - Infrastructure and deployment automation.
 
 
-Project version: 3.1.1
+Project version: 3.2.0
 Status: Phase 3 (autonomous operation) completed: quality thresholds, rejection history, e-mail/webhook alerts, Airflow DAG factory with schedules, operations views and dashboard. See CHANGELOG.md.

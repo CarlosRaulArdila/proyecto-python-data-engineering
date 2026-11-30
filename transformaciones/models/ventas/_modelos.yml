@@ -2,47 +2,114 @@ version: 2
 
 models:
   - name: ventas__dim_tienda
+    description: "Tiendas. Cada tienda es una fuente del pipeline de ventas."
     columns:
       - name: tienda_key
+        description: '{{ doc("clave_sustituta") }}'
+        tests: [unique, not_null]
+      - name: nombre_tienda
+        description: "Nombre de la tienda (fuente declarada en config.yaml)."
         tests: [unique, not_null]
 
   - name: ventas__dim_producto
+    description: >
+      Productos con su categoría. Si un producto cambia de categoría se toma la
+      más reciente (dimensión tipo 1).
     columns:
       - name: producto_key
+        description: '{{ doc("clave_sustituta") }}'
         tests: [unique, not_null]
+      - name: nombre_producto
+        description: "Nombre del producto."
+        tests: [not_null]
+      - name: categoria
+        description: "Categoría vigente del producto."
 
   - name: ventas__dim_canal
+    description: "Canales de venta (por ejemplo, tienda física o en línea)."
     columns:
       - name: canal_key
+        description: '{{ doc("clave_sustituta") }}'
         tests: [unique, not_null]
+      - name: nombre_canal
+        description: "Canal de venta."
+        tests: [not_null]
 
   - name: ventas__dim_cliente
+    description: "Clientes con su primera y última compra."
     columns:
       - name: cliente_key
+        description: '{{ doc("clave_sustituta") }}'
         tests: [unique, not_null]
+      - name: cliente_id
+        description: "Identificador del cliente en el sistema de origen."
+        tests: [unique, not_null]
+      - name: primera_compra
+        description: "Fecha del primer pedido del cliente."
+      - name: ultima_compra
+        description: "Fecha del pedido más reciente del cliente."
 
   - name: ventas__dim_fecha
+    description: '{{ doc("dim_fecha") }}'
     columns:
       - name: fecha_key
+        description: '{{ doc("fecha_key") }}'
         tests: [unique, not_null]
+      - name: fecha
+        description: '{{ doc("fecha") }}'
+      - name: anio
+        description: '{{ doc("anio") }}'
+      - name: trimestre
+        description: '{{ doc("trimestre") }}'
+      - name: mes
+        description: '{{ doc("mes") }}'
+      - name: nombre_mes
+        description: '{{ doc("nombre_mes") }}'
+      - name: dia
+        description: '{{ doc("dia") }}'
+      - name: dia_semana
+        description: '{{ doc("dia_semana") }}'
+      - name: nombre_dia
+        description: '{{ doc("nombre_dia") }}'
+      - name: es_fin_de_semana
+        description: '{{ doc("es_fin_de_semana") }}'
 
   - name: ventas__fct_pedidos
-    description: "Un pedido por fila (por tienda). importe = cantidad × precio_unitario."
+    description: >
+      Hechos: un pedido por fila, con sus claves hacia las dimensiones.
+      Granularidad: pedido + tienda. Carga incremental.
     columns:
       - name: pedido_key
+        description: '{{ doc("clave_sustituta") }} Clave natural: pedido y tienda.'
         tests: [unique, not_null]
+      - name: pedido_id
+        description: "Número de pedido en la tienda de origen."
+        tests: [not_null]
       - name: fecha_key
+        description: '{{ doc("fecha_key") }}'
         tests:
           - relationships: {arguments: {to: ref('ventas__dim_fecha'), field: fecha_key}}
       - name: tienda_key
+        description: "Tienda donde se registró el pedido."
         tests:
           - relationships: {arguments: {to: ref('ventas__dim_tienda'), field: tienda_key}}
       - name: producto_key
+        description: "Producto vendido."
         tests:
           - relationships: {arguments: {to: ref('ventas__dim_producto'), field: producto_key}}
       - name: canal_key
+        description: "Canal de venta."
         tests:
           - relationships: {arguments: {to: ref('ventas__dim_canal'), field: canal_key}}
       - name: cliente_key
+        description: "Cliente que hizo el pedido."
         tests:
           - relationships: {arguments: {to: ref('ventas__dim_cliente'), field: cliente_key}}
+      - name: cantidad
+        description: "Unidades vendidas."
+      - name: precio_unitario
+        description: "Precio por unidad, en la moneda de la tienda."
+      - name: importe
+        description: "cantidad × precio_unitario, redondeado a 2 decimales (nunca negativo)."
+      - name: fecha_actualizacion
+        description: '{{ doc("fecha_actualizacion") }}'

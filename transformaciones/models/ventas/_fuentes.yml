@@ -2,8 +2,31 @@ version: 2
 
 sources:
   - name: silver_ventas
-    description: "Capa Silver cargada por el motor ETL (pipelines/ventas/config.yaml)."
+    description: >
+      Capa Silver cargada por el motor ETL (pipelines/ventas/config.yaml):
+      pedidos limpios y validados, uno por clave de negocio.
     schema: "{{ var('esquema_ventas') }}"
     tables:
       - name: pedidos
-        description: "Pedidos validados de las tiendas, uno por (pedido_id, tienda_origen)."
+        description: "Pedidos validados de las tiendas. Clave de negocio: pedido_id y tienda_origen."
+        columns:
+          - name: pedido_id
+            description: "Número de pedido en la tienda."
+          - name: fecha
+            description: "Fecha del pedido."
+          - name: cliente_id
+            description: "Identificador del cliente."
+          - name: producto
+            description: "Producto vendido."
+          - name: categoria
+            description: "Categoría del producto."
+          - name: cantidad
+            description: "Unidades vendidas."
+          - name: precio_unitario
+            description: "Precio por unidad."
+          - name: canal
+            description: "Canal de venta."
+          - name: tienda_origen
+            description: "Tienda (fuente) que envió el pedido."
+          - name: fecha_actualizacion
+            description: '{{ doc("fecha_actualizacion") }}'

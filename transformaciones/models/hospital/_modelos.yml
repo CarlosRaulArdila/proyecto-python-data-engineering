@@ -2,56 +2,100 @@ version: 2
 
 models:
   - name: hospital__dim_hospital
-    description: "Hospitales de origen (fuentes del pipeline)."
+    description: "Hospitales de origen. Cada hospital es una fuente del pipeline."
     columns:
       - name: hospital_key
+        description: '{{ doc("clave_sustituta") }}'
         tests: [unique, not_null]
       - name: nombre_hospital
+        description: "Nombre del hospital (fuente declarada en config.yaml)."
         tests: [unique, not_null]
 
   - name: hospital__dim_especialidad
     description: "Especialidades quirúrgicas."
     columns:
       - name: especialidad_key
+        description: '{{ doc("clave_sustituta") }}'
         tests: [unique, not_null]
+      - name: nombre_especialidad
+        description: "Especialidad tal como llega de la fuente, ya validada."
+        tests: [not_null]
 
   - name: hospital__dim_tecnica_anestesica
     description: "Técnicas anestésicas."
     columns:
       - name: tecnica_key
+        description: '{{ doc("clave_sustituta") }}'
         tests: [unique, not_null]
+      - name: nombre_tecnica
+        description: "Técnica anestésica (por ejemplo, General o Regional)."
+        tests: [not_null]
 
   - name: hospital__dim_fecha
-    description: "Calendario continuo (sin huecos) entre la primera y la última fecha."
+    description: '{{ doc("dim_fecha") }}'
     columns:
       - name: fecha_key
+        description: '{{ doc("fecha_key") }}'
         tests: [unique, not_null]
+      - name: fecha
+        description: '{{ doc("fecha") }}'
+      - name: anio
+        description: '{{ doc("anio") }}'
+      - name: trimestre
+        description: '{{ doc("trimestre") }}'
+      - name: mes
+        description: '{{ doc("mes") }}'
+      - name: nombre_mes
+        description: '{{ doc("nombre_mes") }}'
+      - name: dia
+        description: '{{ doc("dia") }}'
+      - name: dia_semana
+        description: '{{ doc("dia_semana") }}'
+      - name: nombre_dia
+        description: '{{ doc("nombre_dia") }}'
+      - name: es_fin_de_semana
+        description: '{{ doc("es_fin_de_semana") }}'
 
   - name: hospital__fct_procedimientos
     description: >
-      Un procedimiento por fila, con claves hacia las dimensiones.
-      Carga incremental por fecha_actualizacion.
+      Hechos: un procedimiento quirúrgico por fila, con sus claves hacia las
+      dimensiones. Granularidad: paciente + fecha + hospital. Carga incremental.
     columns:
       - name: procedimiento_key
+        description: '{{ doc("clave_sustituta") }} Clave natural: paciente, fecha y hospital.'
         tests: [unique, not_null]
       - name: paciente_id
-        description: "Seudónimo HMAC-SHA256 del número de historia (Ley 1581): permite contar pacientes sin identificarlos."
+        description: >
+          Seudónimo HMAC-SHA256 del número de historia clínica (Ley 1581). Permite
+          contar pacientes y procedimientos por paciente sin identificarlos.
         tests: [not_null]
       - name: fecha_key
+        description: '{{ doc("fecha_key") }}'
         tests:
           - not_null
           - relationships: {arguments: {to: ref('hospital__dim_fecha'), field: fecha_key}}
       - name: hospital_key
+        description: "Hospital donde se realizó el procedimiento."
         tests:
           - relationships: {arguments: {to: ref('hospital__dim_hospital'), field: hospital_key}}
       - name: especialidad_key
+        description: "Especialidad del procedimiento."
         tests:
           - relationships: {arguments: {to: ref('hospital__dim_especialidad'), field: especialidad_key}}
       - name: tecnica_key
+        description: "Técnica anestésica utilizada."
         tests:
           - relationships: {arguments: {to: ref('hospital__dim_tecnica_anestesica'), field: tecnica_key}}
+      - name: edad
+        description: "Edad del paciente en años al momento del procedimiento."
       - name: grupo_etario
+        description: "Rango de edad para análisis: 0-17, 18-39, 40-59 o 60+."
         tests:
           - accepted_values: {arguments: {values: ['0-17', '18-39', '40-59', '60+']}}
       - name: duracion_minutos
+        description: "Duración del procedimiento en minutos (siempre positiva)."
         tests: [not_null]
+      - name: duracion_horas
+        description: "Duración en horas, con dos decimales."
+      - name: fecha_actualizacion
+        description: '{{ doc("fecha_actualizacion") }}'

@@ -11,7 +11,7 @@ Este documento describe cómo ejecutar, supervisar y verificar el pipeline de In
 - Tareas: aplicar_migraciones >> ejecutar_pipeline_etl
 - Orquestador: Apache Airflow
 - Ejecutor: DockerOperator
-- Imagen: hospital-etl:3.1.1
+- Imagen: hospital-etl:3.2.0
 - Base de datos: hospital_dw
 - Tabla de auditoría: public.etl_auditoria
 - Control de migraciones: public.etl_migraciones
@@ -204,4 +204,4 @@ Se editó una migración ya aplicada. Restaurar el archivo original y crear una 
 ## 10. Reutilización
 Para operar el pipeline en otro proyecto se deben actualizar el identificador del DAG, las conexiones, la configuración, las rutas, la imagen Docker y la tabla de destino.
 
-Versión documentada: 3.1.1
+Versión documentada: 3.2.0

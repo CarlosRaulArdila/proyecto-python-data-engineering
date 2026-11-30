@@ -17,9 +17,10 @@ del proyecto con `python -m src.<modulo>`.
 | `rechazos.py` | Etapa `registrar_rechazos`: guarda en `etl_rechazos` cada registro rechazado de la ejecución, con tipo, motivo, fuente y el registro en JSON. |
 | `alertas.py` | Alertas al terminar cada ejecución, por correo (SMTP) o webhook (Slack, Teams, genérico). Prueba: `python -m src.alertas --prueba`. |
 | `bronze.py` | Etapa `escribir_bronze`: copia cada archivo de origen, una sola vez, en Parquet particionado por fuente y fecha de ingesta, en S3 o en una carpeta local. |
+| `frescura.py` | Etapa `evaluar_frescura`: avisa (o falla) cuando una fuente pasa más de `frescura.max_horas` sin enviar datos nuevos. Consulta: `python -m src.frescura`. |
 | `reprocesar.py` | Reconstruye Silver y Gold desde Bronze, por fuente y rango de fechas: `python -m src.reprocesar --confirmar`. |
 | `seudonimizacion.py` | Seudónimos HMAC-SHA256 para las columnas con `seudonimizar: true` (se aplican en la consolidación) y conversión única de datos existentes: `python -m src.seudonimizacion --convertir`. |
-| `transformar.py` | Capa Gold: `dbt build` del dominio de `transformaciones.seleccion` (`--full-refresh` para reconstruir todo). |
+| `transformar.py` | Capa Gold: `dbt build` del dominio de `transformaciones.seleccion` (`--full-refresh` para reconstruir todo) y catálogo HTML en `data/catalogo/<dominio>.html`. |
 | `tablero.py` | Genera el tablero HTML de operación de todos los pipelines a partir de las vistas `vw_etl_*`: `python -m src.tablero`. |
 | `registro_logs.py` | Configura los logs a consola y a archivo rotativo, con el `run_id` en cada línea. |
 | `migrar.py` | Aplica las migraciones del directorio configurado (`migraciones.directorio`), reemplaza `{{esquema}}`, crea el esquema si no existe y registra el historial en `<esquema>.etl_migraciones`. |
@@ -39,7 +40,8 @@ métricas**. El orquestador las declara en `config.yaml` (`pipeline.tareas`).
 | `rechazos.py` | `registrar_rechazos` | Guarda los rechazos de la ejecución en la base, antes de los umbrales. | — |
 | `calidad.py` | `evaluar_calidad` | Aplica los umbrales de calidad antes de cargar; con `fallar` detiene la ejecución. | — |
 | `cargar_incremental.py` | `ejecutar_carga_incremental` | Verifica la tabla destino y ejecuta un UPSERT idempotente **generado desde el esquema y la clave de negocio**. | `operaciones_bd` |
-| `ingesta.py` | `registrar_ingesta` | Última etapa: registra los archivos procesados solo si todo terminó bien. | — |
+| `ingesta.py` | `registrar_ingesta` | Registra los archivos procesados solo si todo terminó bien. | — |
+| `frescura.py` | `evaluar_frescura` | Última etapa: compara la antigüedad de los datos nuevos de cada fuente con su umbral. | `fuentes_desactualizadas` |
 
 ## 3. Orquestación y auditoría
 
@@ -81,4 +83,4 @@ métricas**. El orquestador las declara en `config.yaml` (`pipeline.tareas`).
 
 ---
 
-Documentación: versión 3.1.1
+Documentación: versión 3.2.0

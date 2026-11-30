@@ -5,7 +5,7 @@
 
 proyecto:
   nombre: "proyecto_python_data_engineering"
-  version: "3.1.1"
+  version: "3.2.0"
   entorno: "desarrollo"
 
 
@@ -209,6 +209,23 @@ orquestacion:
 
 
 # ============================================================
+# FRESCURA DE LAS FUENTES
+# ------------------------------------------------------------
+# Avisa cuando una fuente deja de enviar datos NUEVOS (archivos
+# con una huella SHA-256 que no se había visto). Sin esto, un
+# hospital que deja de enviar su CSV pasa desapercibido: el
+# pipeline termina EXITOSO sin datos nuevos.
+#   accion: advertir (alerta ADVERTENCIA) | fallar
+# Consulta manual: python -m src.frescura
+# ============================================================
+
+frescura:
+  max_horas: 48
+  accion: "advertir"
+  por_fuente: {}
+
+
+# ============================================================
 # CAPA BRONZE
 # ------------------------------------------------------------
 # Copia fiel de cada archivo de origen en Parquet, particionada
@@ -319,6 +336,10 @@ pipeline:
     - nombre: "registrar_ingesta"
       modulo: "src.ingesta"
       funcion: "registrar_ingesta"
+
+    - nombre: "evaluar_frescura"
+      modulo: "src.frescura"
+      funcion: "evaluar_frescura"
 
   # true: la primera etapa que falla detiene el pipeline (FALLIDO).
   # false: continúa con las siguientes y termina como PARCIAL.

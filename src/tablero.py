@@ -62,6 +62,7 @@ class DatosPipeline:
     ejecuciones: list[dict] = field(default_factory=list)
     rechazos: list[dict] = field(default_factory=list)
     linaje: list[dict] = field(default_factory=list)
+    frescura: list[dict] = field(default_factory=list)
     error: str | None = None
 
     @property
@@ -139,6 +140,7 @@ def obtener_datos(conexion, ruta_config: str, config: dict, dias: int) -> DatosP
             "ORDER BY nombre_archivo",
             p,
         )
+        datos.frescura = estado_de_frescura(conexion, config)
     except Exception as error:  # noqa: BLE001 - se muestra en el tablero
         conexion.rollback()
         datos.error = (
@@ -148,6 +150,22 @@ def obtener_datos(conexion, ruta_config: str, config: dict, dias: int) -> DatosP
         logger.warning(datos.error)
 
     return datos
+
+
+def estado_de_frescura(conexion, config: dict) -> list[dict]:
+    """Frescura por fuente (sección `frescura` del config), o [] si no está configurada."""
+
+    from src import frescura
+
+    seccion = frescura.validar_config_frescura(config.get("frescura"))
+
+    if seccion is None:
+        return []
+
+    ultimos = frescura.ultimos_datos_nuevos(
+        conexion, frescura.tabla_archivos(config), config["pipeline"]["id"]
+    )
+    return frescura.evaluar([f["nombre"] for f in config["fuentes"]], ultimos, seccion)
 
 
 # ------------------------------------------------------------------
@@ -381,6 +399,24 @@ def tarjeta_pipeline(datos: DatosPipeline, dias: int) -> str:
     else:
         tabla_rechazos = f"<h3>Motivos de rechazo</h3><p class='secundario'>Sin rechazos en {dias} días.</p>"
 
+    if datos.frescura:
+        filas_frescura = "".join(
+            f"<tr><td>{_e(f['fuente'])}</td><td>{_fecha(f['ultimo_dato_nuevo'])}</td>"
+            f"<td class='num'>{_numero(f['horas_sin_datos_nuevos'])}</td>"
+            f"<td class='num'>{_numero(f['umbral_horas'])}</td>"
+            f"<td>{insignia('ATRASADO' if f['desactualizada'] else 'OK')}</td></tr>"
+            for f in datos.frescura
+        )
+        tabla_frescura = (
+            "<h3>Frescura de las fuentes</h3>"
+            "<p class='secundario'>Horas desde que cada fuente envió un archivo con datos nuevos.</p>"
+            "<div class='tabla'><table><thead><tr><th>Fuente</th><th>Último dato nuevo</th>"
+            "<th class='num'>Horas sin datos nuevos</th><th class='num'>Máximo (h)</th>"
+            f"<th>Estado</th></tr></thead><tbody>{filas_frescura}</tbody></table></div>"
+        )
+    else:
+        tabla_frescura = ""
+
     if datos.linaje:
         filas_linaje = "".join(
             f"<tr><td>{_e(f['fuente'])}</td><td><code>{_e(f['nombre_archivo'])}</code></td>"
@@ -399,7 +435,7 @@ def tarjeta_pipeline(datos: DatosPipeline, dias: int) -> str:
 
     return (
         f'<section class="tarjeta {clase}">{encabezado}{kpis}{aviso}{graficos}'
-        f"{tabla_ejecuciones}{tabla_rechazos}{tabla_linaje}</section>"
+        f"{tabla_frescura}{tabla_ejecuciones}{tabla_rechazos}{tabla_linaje}</section>"
     )
 
 

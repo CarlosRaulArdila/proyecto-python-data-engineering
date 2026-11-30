@@ -129,6 +129,12 @@ orquestacion:
   etiquetas: ["ventas"]
 
 
+# Frescura: avisa si una tienda pasa más de 48 h sin enviar pedidos nuevos.
+frescura:
+  max_horas: 48
+  accion: "advertir"
+
+
 # Capa Bronze: copia fiel de los archivos de origen (docs/capa_bronze.md).
 bronze:
   ruta: "s3://etl-bronze/ventas"
@@ -202,6 +208,10 @@ pipeline:
     - nombre: "registrar_ingesta"
       modulo: "src.ingesta"
       funcion: "registrar_ingesta"
+
+    - nombre: "evaluar_frescura"
+      modulo: "src.frescura"
+      funcion: "evaluar_frescura"
 
   detener_si_falla: true
 

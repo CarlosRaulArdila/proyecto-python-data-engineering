@@ -185,9 +185,10 @@ def test_las_tareas_reciben_el_contexto_si_lo_aceptan(auditoria_simulada):
     assert recibido["errores"] == []
 
 
-def test_la_ultima_tarea_es_registrar_ingesta():
+def test_registrar_ingesta_va_al_final_seguida_solo_de_la_frescura():
 
-    assert orquestador.CONFIG["pipeline"]["tareas"][-1]["funcion"] == "registrar_ingesta"
+    funciones = [t["funcion"] for t in orquestador.CONFIG["pipeline"]["tareas"]]
+    assert funciones[-2:] == ["registrar_ingesta", "evaluar_frescura"]
 
 
 def test_advertencias_llegan_a_la_auditoria(auditoria_simulada):

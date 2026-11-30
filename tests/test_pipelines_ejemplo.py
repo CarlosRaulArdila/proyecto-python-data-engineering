@@ -20,7 +20,9 @@ def test_configuracion_valida(ruta: Path):
     construir_reglas(config.get("reglas"), esquema)
 
     assert resolver_ruta(config["migraciones"]["directorio"]).is_dir()
-    assert config["pipeline"]["tareas"][-1]["funcion"] == "registrar_ingesta"
+    assert [t["funcion"] for t in config["pipeline"]["tareas"]][-2:] == [
+        "registrar_ingesta", "evaluar_frescura"
+    ]
 
     nombres = [t["nombre"] for t in config["pipeline"]["tareas"]]
     assert nombres.index("evaluar_calidad") < nombres.index("cargar_incremental")

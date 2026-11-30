@@ -2,14 +2,27 @@ version: 2
 
 sources:
   - name: silver_hospital
-    description: "Capa Silver cargada por el motor ETL (config/config.yaml)."
+    description: >
+      Capa Silver cargada por el motor ETL (config/config.yaml): registros
+      limpios, validados y seudonimizados, uno por clave de negocio.
     schema: "{{ var('esquema_hospital') }}"
     tables:
       - name: hospital_registros
-        description: "Procedimientos validados, uno por clave de negocio."
+        description: "Procedimientos validados. Clave de negocio: numero_historia, fecha y hospital_origen."
         columns:
           - name: numero_historia
+            description: "Seudónimo HMAC-SHA256 del número de historia clínica (Ley 1581)."
           - name: fecha
+            description: "Fecha del procedimiento."
+          - name: edad
+            description: "Edad del paciente en años."
+          - name: especialidad
+            description: "Especialidad quirúrgica."
+          - name: tecnica_anestesica
+            description: "Técnica anestésica."
+          - name: duracion_minutos
+            description: "Duración del procedimiento en minutos."
           - name: hospital_origen
+            description: "Hospital (fuente) que envió el registro."
           - name: fecha_actualizacion
-            description: "Marca del UPSERT; habilita la carga incremental de los hechos."
+            description: '{{ doc("fecha_actualizacion") }}'

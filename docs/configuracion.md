@@ -28,8 +28,9 @@ Entre sus configuraciones se encuentran:
 | `calidad` | Umbrales: `max_porcentaje_rechazo` (0-100), `min_registros_extraidos` y `accion` (`fallar`: no carga; `advertir`: carga y anota en `etl_auditoria.advertencias`). |
 | `alertas` | `notificar_en` (estados que generan alerta) y `canales`: `email` (`destinatarios` o `destinatarios_env`) y `webhook` (`formato`, `url_env`). Los secretos van en variables de entorno. |
 | `orquestacion` | Para la fábrica de DAG de Airflow: `activo`, `dag_id`, `horario` (cron o null), `zona_horaria`, `reintentos_migraciones`, `minutos_entre_reintentos`, `tiempo_maximo_minutos`, `conexion_airflow`, `etiquetas`. |
+| `frescura` | Umbral de horas sin datos nuevos por fuente: `max_horas`, `accion` (`advertir` o `fallar`) y `por_fuente`. Ver [Observabilidad](observabilidad.md). |
 | `bronze` | Capa Bronze: `ruta` (`s3://bucket/prefijo` o carpeta local) y `compresion` opcional. Credenciales en `ETL_S3_*`. Ver [Capa Bronze](capa_bronze.md). |
-| `transformaciones` | Capa Gold: `seleccion` (selector de dbt, normalmente el dominio). Si existe, Airflow agrega la tarea `transformar_gold`. Ver [Capa Gold](capa_gold.md). |
+| `transformaciones` | Capa Gold: `seleccion` (selector de dbt, normalmente el dominio) y `catalogo` (carpeta del catálogo HTML, por defecto `data/catalogo`). Si existe, Airflow agrega la tarea `transformar_gold`. Ver [Capa Gold](capa_gold.md). |
 | `rutas` | Carpetas `raw`, `processed`, `rejected` y `logs` (relativas a la raíz o absolutas). |
 | `archivos` | Nombres de los archivos generados, incluido `conflictos_clave`. |
 | `pipeline.id` | Identificador del pipeline en la auditoría. |
@@ -126,7 +127,7 @@ El archivo `.env` no debe publicarse ni compartirse.
 
 El proyecto utiliza `Dockerfile` para construir la imagen:
 
-`hospital-etl:3.1.1` (la versión se pasa con `--build-arg ETL_VERSION`)
+`hospital-etl:3.2.0` (la versión se pasa con `--build-arg ETL_VERSION`)
 
 Airflow ejecuta esta imagen mediante `DockerOperator`.
 
@@ -166,4 +167,4 @@ Ver [Seudonimización](seudonimizacion.md).
 ## 9. Estado
 
 Documento elaborado a partir de la configuración del proyecto
-hospitalario, versión 3.1.1.
+hospitalario, versión 3.2.0.
