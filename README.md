@@ -207,7 +207,7 @@ The compose warehouse listens on host port 5435 by default (`WAREHOUSE_PORT`) to
 Docker and Airflow Execution
 The project includes a Docker image for executing the ETL application:
 
-docker build --build-arg ETL_VERSION=3.1.0 -t hospital-etl:3.1.0 .
+docker build --build-arg ETL_VERSION=3.1.1 -t hospital-etl:3.1.1 .
 
 The Airflow DAG factory (`dags/fabrica_pipelines_etl.py`) creates one DAG per pipeline config; each runs `aplicar_migraciones` >> `ejecutar_pipeline_etl` with this image. Rebuild the image after updating the code.
 
@@ -309,5 +309,5 @@ Future Improvements
 - Infrastructure and deployment automation.
 
 
-Project version: 3.1.0
+Project version: 3.1.1
 Status: Phase 3 (autonomous operation) completed: quality thresholds, rejection history, e-mail/webhook alerts, Airflow DAG factory with schedules, operations views and dashboard. See CHANGELOG.md.

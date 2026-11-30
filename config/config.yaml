@@ -5,7 +5,7 @@
 
 proyecto:
   nombre: "proyecto_python_data_engineering"
-  version: "3.1.0"
+  version: "3.1.1"
   entorno: "desarrollo"
 
 
