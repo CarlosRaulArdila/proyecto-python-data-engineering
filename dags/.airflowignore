@@ -1,0 +1,2 @@
+# Módulos auxiliares de los DAG (no definen DAG): Airflow no los analiza
+etl_*.py

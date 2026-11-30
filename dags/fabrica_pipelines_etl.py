@@ -32,40 +32,27 @@ Variables de Airflow para las alertas (opcionales; si no existen, no hay correo)
 
 import logging
 import os
-import smtplib
-import ssl
 import sys
 from datetime import timedelta
-from email.message import EmailMessage
 from pathlib import Path
 
 import pendulum
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 
-try:  # Airflow 3: DAG y Variable vienen del Task SDK
-    from airflow.sdk import DAG, Variable
-
-    _DEFECTO = "default"
+try:  # Airflow 3: DAG viene del Task SDK
+    from airflow.sdk import DAG
 except ImportError:  # pragma: no cover - Airflow 2 (compatibilidad durante la migración)
     from airflow import DAG
-    from airflow.models import Variable
-
-    _DEFECTO = "default_var"
-
-
-def leer_variable(clave: str, defecto=None):
-    """Variable.get con valor por defecto, igual en Airflow 2 y 3."""
-    return Variable.get(clave, **{_DEFECTO: defecto})
 
 # El scheduler solo añade al sys.path la carpeta raíz de DAG; este archivo
 # está en una subcarpeta, así que se añade la suya para importar el módulo vecino.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from etl_alertas_airflow import alertar_fallo_de_airflow  # noqa: E402
 from etl_fabrica_config import (  # noqa: E402
     VERSION_MOTOR,
     EspecificacionDag,
-    es_fallo_reportado_por_el_pipeline,
     especificaciones,
 )
 
@@ -106,51 +93,6 @@ ENTORNO_ALERTAS = {
 }
 
 
-def alertar_fallo_de_airflow(context) -> None:
-    """
-    Callback de fallo: avisa por correo cuando una tarea falla por un motivo
-    que el pipeline no pudo reportar (imagen inexistente, contenedor que no
-    arranca, tiempo agotado, migraciones...). Nunca lanza excepciones.
-    """
-
-    try:
-        tarea = context["task_instance"]
-        excepcion = context.get("exception")
-
-        if es_fallo_reportado_por_el_pipeline(tarea.task_id, excepcion):
-            return
-
-        host = leer_variable("ETL_SMTP_HOST")
-        usuario = leer_variable("ETL_SMTP_USUARIO")
-        clave = leer_variable("ETL_SMTP_PASSWORD")
-        destinatarios = leer_variable("ETL_ALERTA_DESTINATARIOS", "")
-        puerto = int(leer_variable("ETL_SMTP_PUERTO", "587"))
-
-        if not (host and usuario and clave and destinatarios):
-            logger.warning("Variables ETL_SMTP_* no configuradas: no se envía la alerta.")
-            return
-
-        mensaje = EmailMessage()
-        mensaje["Subject"] = f"[ETL] FALLO EN AIRFLOW - {tarea.dag_id}.{tarea.task_id}"
-        mensaje["From"] = usuario
-        mensaje["To"] = destinatarios
-        mensaje.set_content(
-            "La tarea falló antes de que el pipeline pudiera registrar su resultado.\n\n"
-            f"DAG:       {tarea.dag_id}\n"
-            f"Tarea:     {tarea.task_id}\n"
-            f"Ejecución: {context.get('run_id')}\n"
-            f"Intento:   {tarea.try_number}\n"
-            f"Error:     {excepcion}\n\n"
-            f"Log: {tarea.log_url}\n"
-        )
-
-        with smtplib.SMTP(host, puerto, timeout=15) as smtp:
-            smtp.starttls(context=ssl.create_default_context())
-            smtp.login(usuario, clave)
-            smtp.send_message(mensaje)
-
-    except Exception:
-        logger.exception("No se pudo enviar la alerta de fallo de Airflow")
 
 
 def crear_dag(spec: EspecificacionDag) -> DAG:

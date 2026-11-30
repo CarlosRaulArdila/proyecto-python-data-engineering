@@ -208,11 +208,13 @@ def airflow_simulado(monkeypatch):
 
     monkeypatch.setenv("ETL_CONFIGS_DIR", str(RAIZ))
     monkeypatch.setenv("ETL_PROJECT_PATH", "/host/proyecto")
-    sys.modules.pop("fabrica_pipelines_etl", None)
+    for nombre in ("fabrica_pipelines_etl", "etl_alertas_airflow"):
+        sys.modules.pop(nombre, None)
 
     modulo = importlib.import_module("fabrica_pipelines_etl")
     yield modulo, creados
-    sys.modules.pop("fabrica_pipelines_etl", None)
+    for nombre in ("fabrica_pipelines_etl", "etl_alertas_airflow"):
+        sys.modules.pop(nombre, None)
 
 
 def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):

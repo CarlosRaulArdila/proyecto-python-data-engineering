@@ -135,6 +135,19 @@ services:
     # LocalExecutor: las tareas corren aquí y lanzan los contenedores del motor
     group_add:
       - "${DOCKER_GID:-108}"
+    environment:
+      <<: *airflow-env
+      # DAG respaldo_bases_datos (dags/etl_respaldos.py)
+      RESPALDO_CARPETA: /opt/airflow/respaldos
+      RESPALDO_RETENCION_DIAS: ${RESPALDO_RETENCION_DIAS:-14}
+      RESPALDO_WAREHOUSE_HOST: warehouse
+      RESPALDO_WAREHOUSE_USUARIO: ${WAREHOUSE_POSTGRES_USER}
+      RESPALDO_WAREHOUSE_CLAVE: ${WAREHOUSE_POSTGRES_PASSWORD}
+      RESPALDO_WAREHOUSE_BASE: ${WAREHOUSE_POSTGRES_DB}
+      RESPALDO_METADATOS_HOST: postgres
+      RESPALDO_METADATOS_USUARIO: ${POSTGRES_USER}
+      RESPALDO_METADATOS_CLAVE: ${POSTGRES_PASSWORD}
+      RESPALDO_METADATOS_BASE: ${POSTGRES_DB}
     volumes:
       - ${ETL_DAGS_ADICIONALES}:/opt/airflow/dags
       - ../../dags:/opt/airflow/dags/proyecto_python_data_engineering:ro
@@ -143,6 +156,8 @@ services:
       - ${AIRFLOW_LOGS_DIR}:/opt/airflow/logs
       - ${ETL_SECRETOS_DIR}:/opt/airflow/secrets:ro
       - /var/run/docker.sock:/var/run/docker.sock
+      # Respaldos fuera del proyecto (por defecto, Documentos/respaldos_etl)
+      - ${ETL_RESPALDOS_DIR:-../../../respaldos_etl}:/opt/airflow/respaldos
     depends_on:
       airflow-init:
         condition: service_completed_successfully

@@ -14,7 +14,19 @@ y versionado semántico.
   con respaldo previo de la base de metadatos y plan de vuelta atrás.
 - `.gitattributes`: los scripts `.sh` siempre con saltos de línea LF.
 
+- **Respaldos automáticos** (DAG `respaldo_bases_datos`, diario a las 02:00): `pg_dump -Fc`
+  del warehouse y de la base de Airflow con huella SHA-256, **restauración de prueba**
+  del warehouse en una base temporal con comparación de filas por tabla, y retención
+  (14 días, mínimo 3 por base). Destino `ETL_RESPALDOS_DIR` (fuera del proyecto).
+  Guía de restauración en `docs/respaldos.md`.
+  Usa `pg_dump`/`pg_restore` de la misma versión mayor que el servidor (la imagen de
+  Airflow trae clientes 16, 18 y 19; uno más nuevo genera respaldos que PostgreSQL 16
+  no puede restaurar).
+- `dags/.airflowignore`: Airflow no analiza los módulos auxiliares (`etl_*.py`).
+
 ### Cambiado
+- La alerta de fallo de Airflow pasa a `dags/etl_alertas_airflow.py`, compartida por
+  todos los DAG.
 - La fábrica de DAG usa el Task SDK de Airflow 3 (`airflow.sdk`), con compatibilidad
   con Airflow 2 durante la migración.
 

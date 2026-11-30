@@ -4,6 +4,8 @@
 # - Base oficial apache/airflow (incluye los proveedores docker,
 #   postgres y fab con versiones validadas para 3.4.0).
 # - postgresql-client-16: pg_dump/pg_restore para los respaldos.
+# - Sin "apt-get upgrade": la imagen oficial ya viene parcheada y trae
+#   repositorios de terceros (MariaDB) cuyos espejos pueden fallar.
 # - gspread y oauth2client: dependencias de DAG anteriores al
 #   motor (Google Sheets -> PostgreSQL). Las fuentes nuevas usan
 #   el motor ETL (docs/fuentes.md), no estas librerías.
@@ -25,7 +27,6 @@ RUN apt-get update \
     && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
         > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends postgresql-client-16 \
     && rm -rf /var/lib/apt/lists/*
 

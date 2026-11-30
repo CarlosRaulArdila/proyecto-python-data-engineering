@@ -19,6 +19,7 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
 | [Entrega continua](entrega_continua.md) | Publicación automática de la imagen en GHCR al crear un tag y uso desde Airflow |
 | [Observabilidad](observabilidad.md) | Frescura de las fuentes, Gold al día y catálogo de datos navegable |
 | [Fuentes de datos](fuentes.md) | CSV, Excel, Google Sheets y SharePoint: configuración y credenciales |
+| [Respaldos](respaldos.md) | Respaldo diario verificado del warehouse y de Airflow, y cómo restaurar |
 | [Nuevo pipeline](nuevo_pipeline.md) | Cómo crear un pipeline de otro dominio solo con configuración |
 | [Cambios](../CHANGELOG.md) | Historial de versiones |
 
