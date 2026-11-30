@@ -24,9 +24,19 @@ COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install -r requirements.txt
 
+# Parches de seguridad del sistema operativo (Debian). Va DESPUES de pip para
+# no invalidar la capa de dependencias: el workflow de publicacion pasa un valor
+# distinto en cada ejecucion (ACTUALIZACION_SO), asi que cada imagen publicada
+# trae los parches del dia sin volver a descargar los paquetes de Python.
+ARG ACTUALIZACION_SO=local
+RUN echo "Parches del sistema: ${ACTUALIZACION_SO}" \
+    && apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 # La version se declara DESPUES de instalar dependencias: cambiarla no
 # invalida las capas anteriores (no se vuelve a descargar nada).
-ARG ETL_VERSION=3.1.0
+ARG ETL_VERSION=3.1.1
 
 LABEL org.opencontainers.image.title="hospital-etl" \
       org.opencontainers.image.version="${ETL_VERSION}" \

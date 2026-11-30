@@ -8,7 +8,8 @@ PR a main ──> CI (lint, pruebas, integración, build)
 merge ──> tag vX.Y.Z ──> Publicar imagen (.github/workflows/publicar.yml)
                            1. el tag coincide con la versión del código
                            2. lint y pruebas
-                           3. build y push a ghcr.io/<dueño>/hospital-etl:X.Y.Z y :X.Y
+                           3. build (con parches del SO del día) y push a
+                              ghcr.io/<dueño>/hospital-etl:X.Y.Z y :X.Y
                               (con SBOM y procedencia)
                            4. la imagen publicada arranca el motor
                            5. escaneo de vulnerabilidades (informativo)
@@ -38,6 +39,9 @@ versión. Para corregir, se publica la siguiente (`X.Y.Z+1`).
 - El workflow solo tiene permiso de escribir paquetes (`packages: write`) en el
   trabajo de publicación.
 - SBOM y procedencia (`provenance: mode=max`) quedan adjuntos a la imagen en GHCR.
+- Cada publicación aplica los parches de seguridad del sistema operativo del día
+  (capa `ACTUALIZACION_SO` del Dockerfile, posterior a las dependencias de Python).
+- Solo se publican etiquetas de versión (`X.Y.Z` y `X.Y`); no hay `latest`.
 
 ## 4. Configurar Airflow para usar el registro
 

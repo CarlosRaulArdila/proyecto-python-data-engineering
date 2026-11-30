@@ -3,6 +3,17 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [3.1.1] - 2026-11-29
+
+### Seguridad
+- La imagen aplica los parches de seguridad de Debian (`apt-get upgrade`) en una capa
+  posterior a las dependencias de Python. El workflow de publicación la reconstruye en
+  cada ejecución (`ACTUALIZACION_SO`), así que cada versión publicada trae los parches del
+  día. Corrige CVE-2026-124851 (`libzstd1`, HIGH) detectada por el escaneo de la v3.1.0.
+
+### Cambiado
+- La publicación ya no crea la etiqueta `latest` (no es reproducible); solo `X.Y.Z` y `X.Y`.
+
 ## [3.1.0] - 2026-11-29 - Fase 5: entrega continua
 
 ### Añadido
