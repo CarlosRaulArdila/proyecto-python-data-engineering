@@ -1,0 +1,168 @@
+# ============================================================
+# Plataforma local: Airflow 3 + warehouse + SeaweedFS
+# ------------------------------------------------------------
+# Uso (desde esta carpeta, en WSL):
+#   docker compose up -d          # levantar
+#   docker compose ps             # estado
+#   docker compose logs -f scheduler
+#
+# - El nombre del proyecto es "airflow-docker" para conservar la
+#   red (airflow-docker_default) y los volúmenes de datos existentes.
+# - Variables y secretos: .env de esta carpeta (ver .env.example).
+# - Interfaz web: http://localhost:8080 (usuario admin).
+# ============================================================
+
+name: airflow-docker
+
+x-airflow-common: &airflow-common
+  build:
+    context: .
+  image: etl-airflow:3.4.0
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    # Airflow 3: las tareas hablan con el api-server (Execution API) firmadas con JWT
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY}
+    AIRFLOW__API__BASE_URL: http://localhost:8080
+    # Usuarios con contraseña cifrada (los de Airflow 2 se conservan)
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    # Motor ETL
+    ETL_CONFIGS_DIR: /opt/airflow/proyecto_etl
+    ETL_PROJECT_PATH: ${ETL_PROJECT_PATH}
+    ETL_REGISTRO_CONN_ID: ${ETL_REGISTRO_CONN_ID:-}
+  volumes:
+    - ${ETL_DAGS_ADICIONALES}:/opt/airflow/dags
+    - ../../dags:/opt/airflow/dags/proyecto_python_data_engineering:ro
+    - ../../config:/opt/airflow/proyecto_etl/config:ro
+    - ../../pipelines:/opt/airflow/proyecto_etl/pipelines:ro
+    - ${AIRFLOW_LOGS_DIR}:/opt/airflow/logs
+    - ${ETL_SECRETOS_DIR}:/opt/airflow/secrets:ro
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  warehouse:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${WAREHOUSE_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${WAREHOUSE_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${WAREHOUSE_POSTGRES_DB}
+    ports:
+      - "5434:5432"
+    volumes:
+      - warehouse-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${WAREHOUSE_POSTGRES_USER} -d ${WAREHOUSE_POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Capa Bronze (S3 compatible). Solo escucha en 127.0.0.1.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.53
+    restart: unless-stopped
+    command: >
+      server -dir=/data -s3 -s3.config=/etc/seaweedfs/s3.json
+      -master.volumeSizeLimitMB=1024
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs-datos:/data
+      - ${ETL_SECRETOS_DIR}/seaweedfs_s3.json:/etc/seaweedfs/s3.json:ro
+
+  airflow-init:
+    <<: *airflow-common
+    restart: "no"
+    environment:
+      <<: *airflow-env
+      ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        airflow db migrate
+        if ! airflow users list 2>/dev/null | grep -qw admin; then
+          airflow users create --username admin --password "$$ADMIN_PASSWORD" \
+            --firstname Admin --lastname User --role Admin --email admin@example.com
+        fi
+        echo "Airflow listo"
+
+  api-server:
+    <<: *airflow-common
+    command: api-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *airflow-common
+    command: scheduler
+    restart: unless-stopped
+    # LocalExecutor: las tareas corren aquí y lanzan los contenedores del motor
+    group_add:
+      - "${DOCKER_GID:-108}"
+    volumes:
+      - ${ETL_DAGS_ADICIONALES}:/opt/airflow/dags
+      - ../../dags:/opt/airflow/dags/proyecto_python_data_engineering:ro
+      - ../../config:/opt/airflow/proyecto_etl/config:ro
+      - ../../pipelines:/opt/airflow/proyecto_etl/pipelines:ro
+      - ${AIRFLOW_LOGS_DIR}:/opt/airflow/logs
+      - ${ETL_SECRETOS_DIR}:/opt/airflow/secrets:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  # Airflow 3: el análisis de los archivos de DAG es un servicio aparte
+  dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    restart: unless-stopped
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-db-volume:
+    name: airflow-docker_postgres-db-volume
+    external: true
+  warehouse-db-volume:
+    name: airflow-docker_warehouse-db-volume
+    external: true
+  seaweedfs-datos:
+    name: seaweedfs_datos
+    external: true

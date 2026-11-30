@@ -190,8 +190,8 @@ def airflow_simulado(monkeypatch):
             super().__init__(**kwargs)
 
     modulos = {
-        "airflow": types.SimpleNamespace(DAG=DAG),
-        "airflow.models": types.SimpleNamespace(Variable=object),
+        "airflow": types.ModuleType("airflow"),
+        "airflow.sdk": types.SimpleNamespace(DAG=DAG, Variable=object),
         "airflow.providers": types.ModuleType("airflow.providers"),
         "airflow.providers.docker": types.ModuleType("airflow.providers.docker"),
         "airflow.providers.docker.operators": types.ModuleType("ops"),

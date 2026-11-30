@@ -7,7 +7,43 @@
 
 El proyecto utiliza Docker para ejecutar el proceso ETL y Apache Airflow para orquestarlo.
 
-El entorno Docker se encuentra en `~/airflow-docker`, separado del directorio del proyecto ETL.
+La plataforma completa está declarada en el repositorio, en `despliegue/airflow/`:
+
+| Servicio | Qué es | Puerto |
+|---|---|---|
+| `api-server` | Airflow 3.4: interfaz web y API | 8080 |
+| `scheduler` | Programa y ejecuta las tareas (lanza los contenedores del motor) | — |
+| `dag-processor` | Analiza los archivos de DAG (servicio propio desde Airflow 3) | — |
+| `postgres` | Base de metadatos de Airflow | 5433 |
+| `warehouse` | Base de datos del motor (Silver y Gold) | 5434 |
+| `seaweedfs` | Almacenamiento S3 de la capa Bronze | 127.0.0.1:8333 |
+
+```bash
+cd /mnt/c/.../proyecto_python_data_engineering/despliegue/airflow
+docker compose up -d            # levantar todo
+docker compose ps               # estado
+docker compose logs -f scheduler
+```
+
+- Configuración y secretos en `despliegue/airflow/.env` (fuera de Git; plantilla en `.env.example`).
+- Usuarios con el gestor FAB (contraseñas cifradas en la base de metadatos).
+- Los datos viven en volúmenes externos (`airflow-docker_postgres-db-volume`,
+  `airflow-docker_warehouse-db-volume`, `seaweedfs_datos`): `docker compose down` no los borra.
+- Los secretos de archivos (cuenta de servicio de Google, identidades de SeaweedFS) se
+  montan desde `ETL_SECRETOS_DIR`, fuera del repositorio.
+
+### Migración desde Airflow 2 (una sola vez)
+
+Airflow 2 dejó de recibir parches de seguridad el 22 de abril de 2026. Para pasar de
+`~/airflow-docker` (Airflow 2.10) a esta plataforma:
+
+```bash
+bash /mnt/c/.../proyecto_python_data_engineering/despliegue/airflow/migrar_desde_airflow2.sh
+```
+
+El script crea el `.env`, construye la imagen, respalda la base de metadatos, detiene
+Airflow 2, levanta Airflow 3 (que migra la base conservando usuarios, Variables y
+Connections) y verifica los DAG. Al final muestra cómo volver atrás con el respaldo.
 
 ## 2. Entorno local reproducible (docker-compose del repositorio)
 

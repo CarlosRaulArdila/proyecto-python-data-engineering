@@ -3,6 +3,25 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [Sin publicar]
+
+### Añadido
+- **Plataforma en el repositorio** (`despliegue/airflow/`): Airflow 3.4.0 (api-server,
+  scheduler y dag-processor), warehouse PostgreSQL 16 y SeaweedFS 4.53 en un solo
+  `docker-compose.yaml`, con la imagen de Airflow (`Dockerfile`) y `.env.example`.
+  Usuarios con el gestor FAB; Execution API firmada con JWT.
+- `migrar_desde_airflow2.sh`: migración guiada desde `~/airflow-docker` (Airflow 2.10)
+  con respaldo previo de la base de metadatos y plan de vuelta atrás.
+- `.gitattributes`: los scripts `.sh` siempre con saltos de línea LF.
+
+### Cambiado
+- La fábrica de DAG usa el Task SDK de Airflow 3 (`airflow.sdk`), con compatibilidad
+  con Airflow 2 durante la migración.
+
+### Seguridad
+- Airflow 2 llegó al fin de su soporte el 22 de abril de 2026; la plataforma pasa a
+  Airflow 3.4.0, con soporte vigente.
+
 ## [3.3.0] - 2026-11-29 - Fuentes de datos: Excel, Google Sheets y SharePoint
 
 ### Añadido

@@ -32,3 +32,7 @@ transformaciones/target/
 transformaciones/logs/
 transformaciones/dbt_packages/
 logs/dbt.log
+
+# Despliegue local
+despliegue/airflow/.env
+_migracion/

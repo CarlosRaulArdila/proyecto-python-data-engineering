@@ -40,10 +40,23 @@ from email.message import EmailMessage
 from pathlib import Path
 
 import pendulum
-from airflow import DAG
-from airflow.models import Variable
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
+
+try:  # Airflow 3: DAG y Variable vienen del Task SDK
+    from airflow.sdk import DAG, Variable
+
+    _DEFECTO = "default"
+except ImportError:  # pragma: no cover - Airflow 2 (compatibilidad durante la migración)
+    from airflow import DAG
+    from airflow.models import Variable
+
+    _DEFECTO = "default_var"
+
+
+def leer_variable(clave: str, defecto=None):
+    """Variable.get con valor por defecto, igual en Airflow 2 y 3."""
+    return Variable.get(clave, **{_DEFECTO: defecto})
 
 # El scheduler solo añade al sys.path la carpeta raíz de DAG; este archivo
 # está en una subcarpeta, así que se añade la suya para importar el módulo vecino.
@@ -107,11 +120,11 @@ def alertar_fallo_de_airflow(context) -> None:
         if es_fallo_reportado_por_el_pipeline(tarea.task_id, excepcion):
             return
 
-        host = Variable.get("ETL_SMTP_HOST", default_var=None)
-        usuario = Variable.get("ETL_SMTP_USUARIO", default_var=None)
-        clave = Variable.get("ETL_SMTP_PASSWORD", default_var=None)
-        destinatarios = Variable.get("ETL_ALERTA_DESTINATARIOS", default_var="")
-        puerto = int(Variable.get("ETL_SMTP_PUERTO", default_var="587"))
+        host = leer_variable("ETL_SMTP_HOST")
+        usuario = leer_variable("ETL_SMTP_USUARIO")
+        clave = leer_variable("ETL_SMTP_PASSWORD")
+        destinatarios = leer_variable("ETL_ALERTA_DESTINATARIOS", "")
+        puerto = int(leer_variable("ETL_SMTP_PUERTO", "587"))
 
         if not (host and usuario and clave and destinatarios):
             logger.warning("Variables ETL_SMTP_* no configuradas: no se envía la alerta.")
