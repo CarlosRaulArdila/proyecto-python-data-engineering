@@ -3,6 +3,13 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [Sin publicar]
+
+### Corregido
+- La tarea `transformar_gold` de Airflow no montaba `data/` ni `logs/`: el catálogo
+  (`data/catalogo/`) y el log de dbt quedaban dentro del contenedor y se perdían.
+  Solo cambia `dags/`; no requiere una imagen nueva.
+
 ## [3.2.0] - 2026-11-29 - Fase 6: observabilidad y catálogo
 
 ### Añadido

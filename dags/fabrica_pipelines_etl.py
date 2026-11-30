@@ -208,11 +208,13 @@ def crear_dag(spec: EspecificacionDag) -> DAG:
 
         if spec.transformaciones:
             # Capa Gold (dbt). Solo corre si la carga terminó bien; si falla,
-            # la carga Silver ya está hecha y no se repite.
+            # la carga Silver ya está hecha y no se repite. Monta data/ (catálogo
+            # en data/catalogo/) y logs/ (log de dbt junto al del pipeline).
             transformar_gold = DockerOperator(
                 task_id="transformar_gold",
                 command=["python", "-m", "src.transformar"],
                 retries=1,
+                mounts=montajes,
                 retry_delay=timedelta(minutes=spec.minutos_entre_reintentos),
                 execution_timeout=timedelta(minutes=spec.tiempo_maximo_minutos),
                 **comunes,

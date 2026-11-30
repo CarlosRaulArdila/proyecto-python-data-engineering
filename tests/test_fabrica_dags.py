@@ -233,6 +233,9 @@ def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):
     assert migraciones.siguientes == ["ejecutar_pipeline_etl"]
     assert pipeline.siguientes == ["transformar_gold"]
     assert gold.kwargs["command"] == ["python", "-m", "src.transformar"]
+    # El catálogo (data/catalogo) y los logs deben quedar en el host, no en el contenedor
+    destinos_gold = {m["target"] for m in gold.kwargs["mounts"]}
+    assert {"/app/data", "/app/logs"} <= destinos_gold
     assert gold.kwargs["environment"]["ETL_CONFIG_PATH"] == "pipelines/ventas/config.yaml"
     assert pipeline.kwargs["retries"] == 0
     assert pipeline.kwargs["image"] == (
