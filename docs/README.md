@@ -18,6 +18,7 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
 | [Seudonimización](seudonimizacion.md) | Datos personales con HMAC (Ley 1581), clave y conversión de datos existentes |
 | [Entrega continua](entrega_continua.md) | Publicación automática de la imagen en GHCR al crear un tag y uso desde Airflow |
 | [Observabilidad](observabilidad.md) | Frescura de las fuentes, Gold al día y catálogo de datos navegable |
+| [Fuentes de datos](fuentes.md) | CSV, Excel, Google Sheets y SharePoint: configuración y credenciales |
 | [Nuevo pipeline](nuevo_pipeline.md) | Cómo crear un pipeline de otro dominio solo con configuración |
 | [Cambios](../CHANGELOG.md) | Historial de versiones |
 
@@ -61,7 +62,9 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
 - **3.2.0 (Fase 6 - observabilidad):** alerta cuando una fuente deja de enviar datos,
   prueba de Gold al día con Silver y catálogo de datos navegable con linaje.
   Ver [Observabilidad](observabilidad.md).
+- **3.3.0 (fuentes de datos):** además de CSV, fuentes en Excel, Google Sheets y
+  SharePoint, con el mismo tratamiento de punta a punta. Ver [Fuentes de datos](fuentes.md).
 
 ---
 
-Documentación: versión 3.2.0
+Documentación: versión 3.3.0

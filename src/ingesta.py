@@ -88,18 +88,15 @@ def modo_ingesta(config: dict = CONFIG) -> str:
 
 
 def validar_fuentes(fuentes: list[dict]) -> None:
+    from src.fuentes import validar_fuente
+
     nombres = set()
 
     for indice, fuente in enumerate(fuentes, start=1):
         if "nombre" not in fuente:
             raise ValueError(f"La fuente #{indice} no tiene 'nombre'.")
 
-        tiene_archivo, tiene_patron = "archivo" in fuente, "patron" in fuente
-
-        if tiene_archivo == tiene_patron:
-            raise ValueError(
-                f"La fuente '{fuente['nombre']}' debe definir 'archivo' o 'patron' (solo uno)."
-            )
+        validar_fuente(fuente)
 
         if fuente["nombre"] in nombres:
             raise ValueError(f"Fuente duplicada: {fuente['nombre']}")
@@ -107,14 +104,19 @@ def validar_fuentes(fuentes: list[dict]) -> None:
         nombres.add(fuente["nombre"])
 
 
-def descubrir_archivos(fuentes: list[dict], raw_dir: Path) -> list[ArchivoFuente]:
+def descubrir_archivos(
+    fuentes: list[dict], raw_dir: Path, aterrizaje_dir: Path | None = None
+) -> list[ArchivoFuente]:
     """
     Devuelve los archivos de cada fuente, ordenados por nombre.
 
     - Fuente con 'archivo': debe existir (si no, error).
     - Fuente con 'patron': puede no tener archivos (se avisa).
+    - Fuente remota (google_sheets, sharepoint): su descarga en aterrizaje_dir.
     - Un archivo no puede pertenecer a dos fuentes.
     """
+
+    from src.fuentes import es_remota, nombre_aterrizaje
 
     validar_fuentes(fuentes)
 
@@ -122,7 +124,22 @@ def descubrir_archivos(fuentes: list[dict], raw_dir: Path) -> list[ArchivoFuente
     asignados: dict[str, str] = {}
 
     for fuente in fuentes:
-        if "archivo" in fuente:
+        if es_remota(fuente):
+            if aterrizaje_dir is None:
+                raise ValueError(
+                    f"La fuente '{fuente['nombre']}' es remota: falta la carpeta de aterrizaje."
+                )
+
+            ruta = aterrizaje_dir / nombre_aterrizaje(fuente)
+
+            if not ruta.exists():
+                raise FileNotFoundError(
+                    f"No se encontró la descarga de '{fuente['nombre']}' ({ruta}). "
+                    "¿La etapa 'extraer' está en pipeline.tareas antes de 'consolidar'?"
+                )
+
+            rutas = [ruta]
+        elif "archivo" in fuente:
             ruta = raw_dir / fuente["archivo"]
 
             if not ruta.exists():
@@ -161,7 +178,9 @@ def descubrir_archivos(fuentes: list[dict], raw_dir: Path) -> list[ArchivoFuente
 
 
 def archivos_no_configurados(fuentes: list[dict], raw_dir: Path) -> list[str]:
-    """CSV presentes en raw_dir que no corresponden a ninguna fuente."""
+    """CSV y Excel presentes en raw_dir que no corresponden a ninguna fuente."""
+
+    from src.fuentes import EXTENSIONES_LEGIBLES
 
     def pertenece(nombre: str) -> bool:
         for fuente in fuentes:
@@ -171,7 +190,10 @@ def archivos_no_configurados(fuentes: list[dict], raw_dir: Path) -> list[str]:
                 return True
         return False
 
-    return sorted(p.name for p in raw_dir.glob("*.csv") if not pertenece(p.name))
+    return sorted(
+        p.name for p in raw_dir.glob("*")
+        if p.is_file() and p.suffix.lower() in EXTENSIONES_LEGIBLES and not pertenece(p.name)
+    )
 
 
 # ------------------------------------------------------------------

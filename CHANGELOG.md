@@ -3,7 +3,26 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
-## [Sin publicar]
+## [3.3.0] - 2026-11-29 - Fuentes de datos: Excel, Google Sheets y SharePoint
+
+### Añadido
+- **Tipos de fuente** (`tipo` en cada fuente de `config.yaml`): `csv` (por defecto),
+  `excel` (con `hoja`), `google_sheets` y `sharepoint`. Ver `docs/fuentes.md`.
+- **Etapa `extraer`** (`src/extraccion.py`, primera del pipeline): descarga Google Sheets
+  (API de Sheets, cuenta de servicio de solo lectura) y SharePoint u OneDrive (Microsoft
+  Graph, permiso `Sites.Selected`) a `data/aterrizaje/<pipeline_id>/`. Desde ahí siguen el
+  mismo camino que un archivo local (huella, incremental, Bronze, linaje, frescura).
+  Reintentos ante HTTP 429 y 5xx; si una descarga falla, el pipeline falla.
+- Lectura de Excel (`.xlsx`, `.xlsm`) en la consolidación y en Bronze, conservando ceros
+  iniciales. Los Excel sueltos en `raw/` también se avisan como no configurados.
+- Credenciales nuevas, solo en el entorno: `ETL_GOOGLE_SECRET_JSON` o
+  `GOOGLE_APPLICATION_CREDENTIALS`, y `ETL_SHAREPOINT_TENANT_ID`, `_CLIENT_ID`,
+  `_CLIENT_SECRET` (Variables de Airflow en la fábrica de DAG).
+- Dependencia: `google-auth` 2.63.1.
+
+### Cambiado
+- El reproceso desde Bronze restaura todas las fuentes como CSV (`<fuente>__<archivo>.csv`),
+  vengan de CSV, Excel, Google Sheets o SharePoint, y omite la etapa `extraer`.
 
 ### Corregido
 - La tarea `transformar_gold` de Airflow no montaba `data/` ni `logs/`: el catálogo

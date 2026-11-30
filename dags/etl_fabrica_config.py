@@ -29,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-VERSION_MOTOR = "3.2.0"
+VERSION_MOTOR = "3.3.0"
 
 PATRON_DAG_ID = re.compile(r"^[A-Za-z0-9_.\-]{1,200}$")
 PATRON_CRON = re.compile(r"^(@(hourly|daily|weekly|monthly|yearly))$|^(\S+\s+){4}\S+$")

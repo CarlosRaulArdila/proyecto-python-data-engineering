@@ -20,7 +20,7 @@ Entre sus configuraciones se encuentran:
 | Sección | Contenido |
 |---|---|
 | `proyecto` | Nombre, versión y entorno. |
-| `fuentes` | Fuentes de entrada: `nombre` (se guarda en `hospital_origen`) y `archivo` (nombre exacto) o `patron` (comodines, para lotes). |
+| `fuentes` | Fuentes de entrada: `nombre` (se guarda en `hospital_origen`), `tipo` (`csv` por defecto, `excel`, `google_sheets`, `sharepoint`) y, para las locales, `archivo` (nombre exacto) o `patron` (comodines, para lotes). Ver [Fuentes de datos](fuentes.md). |
 | `ingesta` | `modo`: `completa` (todos los archivos en cada ejecución) o `incremental` (solo archivos no cargados antes, por hash SHA-256). |
 | `esquema` | Contrato de datos: columnas en orden, `tipo` (texto, entero, decimal, fecha, booleano), `obligatoria`, `derivada`, `longitud_max`, `seudonimizar` y `descripcion`. |
 | `seudonimizacion` | Opcional: `clave_env`, nombre de la variable con la clave HMAC (por defecto `ETL_SEUDONIMIZACION_SECRET`). Ver [Seudonimización](seudonimizacion.md). |
@@ -127,7 +127,7 @@ El archivo `.env` no debe publicarse ni compartirse.
 
 El proyecto utiliza `Dockerfile` para construir la imagen:
 
-`hospital-etl:3.2.0` (la versión se pasa con `--build-arg ETL_VERSION`)
+`hospital-etl:3.3.0` (la versión se pasa con `--build-arg ETL_VERSION`)
 
 Airflow ejecuta esta imagen mediante `DockerOperator`.
 
@@ -167,4 +167,4 @@ Ver [Seudonimización](seudonimizacion.md).
 ## 9. Estado
 
 Documento elaborado a partir de la configuración del proyecto
-hospitalario, versión 3.2.0.
+hospitalario, versión 3.3.0.

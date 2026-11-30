@@ -43,7 +43,9 @@ from src.configuracion import BASE_DIR, CONFIG, resolver_ruta
 
 logger = logging.getLogger(__name__)
 
-TAREAS_EXCLUIDAS = {"src.bronze", "src.ingesta:registrar_ingesta", "src.frescura"}
+TAREAS_EXCLUIDAS = {
+    "src.extraccion", "src.bronze", "src.ingesta:registrar_ingesta", "src.frescura"
+}
 PATRON_OBJETO = re.compile(
     r"fuente=(?P<fuente>[^/]+)/fecha_ingesta=(?P<fecha>\d{4}-\d{2}-\d{2})/"
     r"(?P<archivo>.+)__(?P<huella>[0-9a-f]{16})\.parquet$"
@@ -108,12 +110,15 @@ def seleccionar(
 
 def restaurar(fs, objetos: list[ObjetoBronze], destino) -> dict[str, int]:
     """
-    Escribe cada Parquet como CSV con su nombre original. Si hay varias versiones
-    del mismo archivo, la más reciente (los objetos vienen ordenados por fecha)
-    reemplaza a las anteriores. Devuelve {archivo: filas}.
+    Escribe cada Parquet como CSV: <fuente>__<archivo original>.csv (también los que
+    venían de Excel, Google Sheets o SharePoint). Si hay varias versiones del mismo
+    archivo, la más reciente (los objetos vienen ordenados por fecha) reemplaza a
+    las anteriores. Devuelve {archivo: filas}.
     """
 
     import pyarrow.parquet as pq
+
+    from src.bronze import nombre_seguro
 
     restaurados: dict[str, int] = {}
 
@@ -121,11 +126,13 @@ def restaurar(fs, objetos: list[ObjetoBronze], destino) -> dict[str, int]:
         with fs.open_input_file(objeto.ruta) as entrada:
             tabla = pq.read_table(entrada)
 
-        archivo = tabla.column("_archivo")[0].as_py() if tabla.num_rows else None
-
-        if not archivo:
+        if not tabla.num_rows:
             logger.warning("Bronze: %s está vacío; se omite.", objeto.ruta)
             continue
+
+        fuente = tabla.column("_fuente")[0].as_py()
+        original = Path(tabla.column("_archivo")[0].as_py()).stem
+        archivo = f"{nombre_seguro(fuente)}__{original}.csv"
 
         originales = [c for c in tabla.column_names if not c.startswith("_")]
         df = tabla.select(originales).to_pandas()
@@ -146,6 +153,15 @@ def config_de_reproceso(config: dict, carpeta) -> dict:
     rutas["logs"] = str(resolver_ruta(config["rutas"]["logs"]))
 
     nueva.setdefault("ingesta", {})["modo"] = "completa"
+
+    # Todas las fuentes se leen como los CSV restaurados (<fuente>__*.csv),
+    # sin importar si venían de Excel, Google Sheets o SharePoint
+    from src.bronze import nombre_seguro
+
+    nueva["fuentes"] = [
+        {"nombre": f["nombre"], "patron": f"{nombre_seguro(f['nombre'])}__*.csv"}
+        for f in config.get("fuentes", [])
+    ]
     nueva["pipeline"]["tareas"] = [
         tarea for tarea in config["pipeline"]["tareas"]
         if tarea["modulo"] not in TAREAS_EXCLUIDAS

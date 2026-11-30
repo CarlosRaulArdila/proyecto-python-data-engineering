@@ -39,8 +39,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
-import pandas as pd
-
 from src.configuracion import BASE_DIR, CONFIG
 
 logger = logging.getLogger(__name__)
@@ -147,16 +145,16 @@ def tabla_bronze(
     fecha_ingesta: datetime,
     seudonimizadas: list[str],
     clave: bytes | None,
+    config_fuente: dict | None = None,
 ):
-    """Lee el CSV sin interpretar nada (todo texto, vacíos incluidos) y añade el linaje."""
+    """Lee el archivo (CSV o Excel) sin interpretar nada (todo texto) y añade el linaje."""
 
     import pyarrow as pa
 
+    from src.fuentes import leer_tabla
     from src.seudonimizacion import seudonimizar_dataframe
 
-    df = pd.read_csv(
-        ruta_csv, dtype=str, keep_default_na=False, na_filter=False, encoding="utf-8-sig"
-    )
+    df = leer_tabla(ruta_csv, config_fuente, texto_literal=True)
 
     presentes = [c for c in seudonimizadas if c in df.columns]
     if presentes:
@@ -181,13 +179,14 @@ def archivos_actuales(config: dict = CONFIG) -> list[dict]:
     """Todos los archivos configurados que hay hoy en raw/ (carga inicial)."""
 
     from src.configuracion import resolver_ruta
+    from src.extraccion import carpeta_aterrizaje
     from src.ingesta import descubrir_archivos, entrada_manifiesto
 
     raw = resolver_ruta(config["rutas"]["raw"])
 
     return [
         entrada_manifiesto(archivo, registros=0)
-        for archivo in descubrir_archivos(config["fuentes"], raw)
+        for archivo in descubrir_archivos(config["fuentes"], raw, carpeta_aterrizaje(config))
     ]
 
 
@@ -228,6 +227,7 @@ def escribir_bronze(
     compresion = seccion.get("compresion", "zstd")
 
     escritos = omitidos = 0
+    por_nombre = {f["nombre"]: f for f in config.get("fuentes", [])}
 
     for archivo in archivos:
         huella = archivo["hash_sha256"]
@@ -240,7 +240,8 @@ def escribir_bronze(
             base, archivo["fuente"], archivo["nombre_archivo"], huella, ahora.date().isoformat()
         )
         tabla = tabla_bronze(
-            Path(archivo["ruta"]), archivo["fuente"], huella, run_id, ahora, seudonimizadas, clave
+            Path(archivo["ruta"]), archivo["fuente"], huella, run_id, ahora, seudonimizadas, clave,
+            config_fuente=por_nombre.get(archivo["fuente"]),
         )
 
         fs.create_dir(destino.rsplit("/", 1)[0], recursive=True)

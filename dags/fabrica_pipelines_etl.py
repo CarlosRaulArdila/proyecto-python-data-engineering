@@ -85,6 +85,11 @@ ENTORNO_ALERTAS = {
     "ETL_S3_ENDPOINT": "{{ var.value.get('ETL_S3_ENDPOINT', '') }}",
     "ETL_S3_ACCESS_KEY": "{{ var.value.get('ETL_S3_ACCESS_KEY', '') }}",
     "ETL_S3_SECRET_KEY": "{{ var.value.get('ETL_S3_SECRET_KEY', '') }}",
+    # Fuentes remotas (src/extraccion.py). Vacías si el pipeline no las usa.
+    "ETL_GOOGLE_SECRET_JSON": "{{ var.value.get('ETL_GOOGLE_SECRET_JSON', '') }}",
+    "ETL_SHAREPOINT_TENANT_ID": "{{ var.value.get('ETL_SHAREPOINT_TENANT_ID', '') }}",
+    "ETL_SHAREPOINT_CLIENT_ID": "{{ var.value.get('ETL_SHAREPOINT_CLIENT_ID', '') }}",
+    "ETL_SHAREPOINT_CLIENT_SECRET": "{{ var.value.get('ETL_SHAREPOINT_CLIENT_SECRET', '') }}",
 }
 
 

@@ -90,6 +90,10 @@ Observability (v3.2.0): alerts when a source stops sending new data (per-source 
 thresholds), a dbt test that fails if Gold falls behind Silver, and a self-contained data
 catalog with lineage (`data/catalogo/<domain>.html`). See `docs/observabilidad.md`.
 
+Data sources (v3.3.0): besides CSV, sources can be Excel workbooks, Google Sheets (read-only
+service account) or SharePoint/OneDrive files (Microsoft Graph, `Sites.Selected`). Remote
+sources are downloaded to a landing folder and follow the same path. See `docs/fuentes.md`.
+
 Run another pipeline by pointing to its configuration:
 
 ETL_CONFIG_PATH=pipelines/ventas/config.yaml python -m src.migrar
@@ -211,7 +215,7 @@ The compose warehouse listens on host port 5435 by default (`WAREHOUSE_PORT`) to
 Docker and Airflow Execution
 The project includes a Docker image for executing the ETL application:
 
-docker build --build-arg ETL_VERSION=3.2.0 -t hospital-etl:3.2.0 .
+docker build --build-arg ETL_VERSION=3.3.0 -t hospital-etl:3.3.0 .
 
 The Airflow DAG factory (`dags/fabrica_pipelines_etl.py`) creates one DAG per pipeline config; each runs `aplicar_migraciones` >> `ejecutar_pipeline_etl` with this image. Rebuild the image after updating the code.
 
@@ -313,5 +317,5 @@ Future Improvements
 - Infrastructure and deployment automation.
 
 
-Project version: 3.2.0
+Project version: 3.3.0
 Status: Phase 3 (autonomous operation) completed: quality thresholds, rejection history, e-mail/webhook alerts, Airflow DAG factory with schedules, operations views and dashboard. See CHANGELOG.md.

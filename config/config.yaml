@@ -5,7 +5,7 @@
 
 proyecto:
   nombre: "proyecto_python_data_engineering"
-  version: "3.2.0"
+  version: "3.3.0"
   entorno: "desarrollo"
 
 
@@ -19,6 +19,12 @@ proyecto:
 # El 'nombre' se guarda en la columna pipeline.columna_fuente.
 # ============================================================
 
+# Tipos de fuente (campo `tipo`, por defecto csv). Ver docs/fuentes.md:
+#   csv / excel       archivo o patron en raw/ (excel admite `hoja`)
+#   google_sheets     hoja_id (de la URL) y `pestana` opcional
+#   sharepoint        sitio ("empresa.sharepoint.com/sites/x") y ruta del
+#                     archivo (.xlsx o .csv); `biblioteca` y `hoja` opcionales
+# Las remotas se descargan en la etapa `extraer` (credenciales en el entorno).
 fuentes:
   - nombre: "Hospital 1"
     archivo: "hospital_1.csv"
@@ -300,6 +306,10 @@ pipeline:
   # devuelve un diccionario de métricas para la auditoría.
   # Para añadir una etapa: crear la función y declararla aquí.
   tareas:
+    - nombre: "extraer"
+      modulo: "src.extraccion"
+      funcion: "extraer_fuentes"
+
     - nombre: "consolidar"
       modulo: "src.consolidar_datos"
       funcion: "ejecutar_consolidacion"

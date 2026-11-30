@@ -17,6 +17,8 @@ del proyecto con `python -m src.<modulo>`.
 | `rechazos.py` | Etapa `registrar_rechazos`: guarda en `etl_rechazos` cada registro rechazado de la ejecución, con tipo, motivo, fuente y el registro en JSON. |
 | `alertas.py` | Alertas al terminar cada ejecución, por correo (SMTP) o webhook (Slack, Teams, genérico). Prueba: `python -m src.alertas --prueba`. |
 | `bronze.py` | Etapa `escribir_bronze`: copia cada archivo de origen, una sola vez, en Parquet particionado por fuente y fecha de ingesta, en S3 o en una carpeta local. |
+| `fuentes.py` | Tipos de fuente (`csv`, `excel`, `google_sheets`, `sharepoint`), su validación y la lectura de CSV y Excel. |
+| `extraccion.py` | Etapa `extraer_fuentes`: descarga Google Sheets y SharePoint a la carpeta de aterrizaje. Prueba: `python -m src.extraccion`. |
 | `frescura.py` | Etapa `evaluar_frescura`: avisa (o falla) cuando una fuente pasa más de `frescura.max_horas` sin enviar datos nuevos. Consulta: `python -m src.frescura`. |
 | `reprocesar.py` | Reconstruye Silver y Gold desde Bronze, por fuente y rango de fechas: `python -m src.reprocesar --confirmar`. |
 | `seudonimizacion.py` | Seudónimos HMAC-SHA256 para las columnas con `seudonimizar: true` (se aplican en la consolidación) y conversión única de datos existentes: `python -m src.seudonimizacion --convertir`. |
@@ -33,6 +35,7 @@ métricas**. El orquestador las declara en `config.yaml` (`pipeline.tareas`).
 
 | Módulo | Función | Responsabilidad | Métricas devueltas |
 |---|---|---|---|
+| `extraccion.py` | `extraer_fuentes` | Primera etapa: descarga las fuentes remotas (Google Sheets, SharePoint). | `fuentes_extraidas` |
 | `consolidar_datos.py` | `ejecutar_consolidacion` | Une los CSV de las fuentes configuradas, seudonimiza los datos personales y avisa de CSV presentes en `raw/` que no están configurados. | `registros_extraidos` |
 | `bronze.py` | `escribir_bronze` | Guarda en la capa Bronze los archivos de la ejecución (Parquet). | `archivos_bronze` |
 | `limpiar_datos.py` | `ejecutar_limpieza` | Separa incompletos, duplicados exactos y conflictos de clave de negocio. | `registros_limpios`, `registros_rechazados` |
@@ -83,4 +86,4 @@ métricas**. El orquestador las declara en `config.yaml` (`pipeline.tareas`).
 
 ---
 
-Documentación: versión 3.2.0
+Documentación: versión 3.3.0

@@ -683,3 +683,50 @@ def test_frescura_de_las_fuentes(engine, tmp_path):
     consulta = ejecutar("src.frescura", entorno)
     assert consulta.returncode == 1
     assert "DESACTUALIZADA" in consulta.stdout + consulta.stderr
+
+
+def test_fuente_excel_de_punta_a_punta(engine, tmp_path):
+    """Una fuente en Excel recorre todo: consolidación, Bronze, Silver y reproceso."""
+
+    import pandas as pd
+
+    def con_excel(config):
+        # Hospital 3 llega como Excel (hoja "Cirugias") en lugar de CSV
+        for fuente in config["fuentes"]:
+            if fuente["nombre"] == "Hospital 3":
+                fuente.update(tipo="excel", archivo="hospital_3.xlsx", hoja="Cirugias")
+
+    entorno, raw = crear_proyecto(tmp_path, con_excel)
+    datos = pd.read_csv(raw / "hospital_3.csv", dtype=str)
+    with pd.ExcelWriter(raw / "hospital_3.xlsx") as escritor:
+        pd.DataFrame({"nota": ["portada"]}).to_excel(escritor, sheet_name="Portada", index=False)
+        datos.to_excel(escritor, sheet_name="Cirugias", index=False)
+    (raw / "hospital_3.csv").unlink()
+
+    reiniciar_base(engine)
+    assert ejecutar("src.migrar").returncode == 0
+    resultado = ejecutar("src.ejecutar_pipeline", entorno)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+    por_hospital = dict(consultar(
+        engine, "SELECT hospital_origen, count(*) FROM hospital_registros GROUP BY 1"
+    ))
+    assert por_hospital["Hospital 3"] == 4
+    # Los ceros iniciales del Excel se conservan (mismo seudónimo que el CSV)
+    assert seudonimo("003001") in {f[0] for f in consultar(
+        engine, "SELECT numero_historia FROM hospital_registros")}
+    assert any(p.name.startswith("hospital_3__") for p in (tmp_path / "bronze").rglob("*.parquet"))
+
+    # Reproceso desde Bronze: el Excel vuelve como CSV y el resultado es idéntico
+    antes = consultar(engine, "SELECT numero_historia, fecha, edad FROM hospital_registros "
+                              "ORDER BY 1, 2")
+    with engine.begin() as conexion:
+        conexion.execute(text("DELETE FROM hospital_registros"))
+
+    reproceso = subprocess.run(
+        [sys.executable, "-m", "src.reprocesar", "--confirmar"],
+        cwd=RAIZ, env={**os.environ, **entorno}, capture_output=True, text=True, timeout=300,
+    )
+    assert reproceso.returncode == 0, reproceso.stdout + reproceso.stderr
+    assert consultar(engine, "SELECT numero_historia, fecha, edad FROM hospital_registros "
+                             "ORDER BY 1, 2") == antes

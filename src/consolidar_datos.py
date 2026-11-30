@@ -43,13 +43,16 @@ def leer_fuente(
     fuente: str,
     esquema: Esquema | None = None,
     columna_fuente: str | None = None,
+    config_fuente: dict | None = None,
 ) -> pd.DataFrame:
-    """Lee un archivo de origen y añade la columna con el nombre de la fuente."""
+    """Lee un archivo de origen (CSV o Excel) y añade la columna con el nombre de la fuente."""
+
+    from src.fuentes import leer_tabla
 
     # Sin esquema se lee todo como texto: nunca se pierden ceros iniciales
     dtypes = esquema.dtypes_lectura() if esquema else str
 
-    df = pd.read_csv(ruta, dtype=dtypes, encoding="utf-8-sig")
+    df = leer_tabla(ruta, config_fuente, dtype=dtypes)
 
     if esquema:
         df = esquema.ajustar_columnas_fuente(df, ruta.name).copy()
@@ -151,12 +154,18 @@ def ejecutar_consolidacion(contexto: dict | None = None) -> dict:
             ", ".join(no_configurados),
         )
 
-    archivos = seleccionar_archivos(descubrir_archivos(fuentes, RAW_DIR), modo, pipeline_id)
+    from src.extraccion import carpeta_aterrizaje
+
+    descubiertos = descubrir_archivos(fuentes, RAW_DIR, carpeta_aterrizaje(CONFIG))
+    archivos = seleccionar_archivos(descubiertos, modo, pipeline_id)
+    por_nombre = {f["nombre"]: f for f in fuentes}
 
     partes, manifiesto = [], []
 
     for archivo in archivos:
-        df = leer_fuente(archivo.ruta, archivo.fuente, esquema)
+        df = leer_fuente(
+            archivo.ruta, archivo.fuente, esquema, config_fuente=por_nombre.get(archivo.fuente)
+        )
         partes.append(df)
         manifiesto.append(entrada_manifiesto(archivo, len(df)))
 
