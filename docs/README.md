@@ -16,6 +16,7 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
 | [Capa Bronze](capa_bronze.md) | Copia fiel de los archivos de origen en Parquet sobre S3 (SeaweedFS) |
 | [Capa Gold](capa_gold.md) | Modelos dimensionales con dbt (`gold_hospital`, `gold_ventas`) |
 | [Seudonimización](seudonimizacion.md) | Datos personales con HMAC (Ley 1581), clave y conversión de datos existentes |
+| [Entrega continua](entrega_continua.md) | Publicación automática de la imagen en GHCR al crear un tag y uso desde Airflow |
 | [Nuevo pipeline](nuevo_pipeline.md) | Cómo crear un pipeline de otro dominio solo con configuración |
 | [Cambios](../CHANGELOG.md) | Historial de versiones |
 
@@ -53,7 +54,10 @@ Plantilla modular y reutilizable para construir pipelines de Ingeniería de Dato
   Parquet sobre S3/SeaweedFS), Silver (PostgreSQL) y Gold (modelos dimensionales con dbt);
   seudonimización HMAC de datos personales (Ley 1581). Ver [Capa Bronze](capa_bronze.md),
   [Capa Gold](capa_gold.md) y [Seudonimización](seudonimizacion.md).
+- **3.1.0 (Fase 5 - entrega continua):** la imagen se publica sola en GHCR al crear un
+  tag y Airflow la descarga del registro; reproceso de Silver y Gold desde Bronze.
+  Ver [Entrega continua](entrega_continua.md).
 
 ---
 
-Documentación: versión 3.0.0
+Documentación: versión 3.1.0

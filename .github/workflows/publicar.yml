@@ -1,0 +1,131 @@
+# ============================================================
+# Publicación de la imagen del motor ETL
+# ------------------------------------------------------------
+# Se ejecuta al subir un tag vX.Y.Z (después del merge a main):
+#   1. Verifica que el tag coincida con la versión del código y
+#      que el CHANGELOG la documente; corre lint y pruebas.
+#   2. Construye y publica ghcr.io/<dueño>/hospital-etl:X.Y.Z
+#      (y X.Y), con SBOM y procedencia (provenance).
+#   3. Escanea vulnerabilidades (informativo, no bloquea).
+#
+# Las acciones se fijan por SHA de commit (no por etiqueta) para
+# protegerse de etiquetas movidas en ataques a la cadena de suministro.
+# ============================================================
+
+name: Publicar imagen
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    name: Verificar versión y pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - run: pip install -r requirements-dev.txt
+
+      - name: El tag coincide con la versión del código
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION=$(python -c "import yaml; print(yaml.safe_load(open('config/config.yaml', encoding='utf-8'))['proyecto']['version'])")
+          echo "Tag: $TAG | Versión del código: $VERSION"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::El tag $TAG no coincide con la versión del código ($VERSION)."
+            exit 1
+          fi
+
+      - name: Ruff (lint)
+        run: ruff check .
+
+      - name: Pytest (unitarias, incluye la coherencia de versiones)
+        run: pytest -q
+
+  publicar:
+    name: Construir y publicar en GHCR
+    needs: verificar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Nombre de la imagen (GHCR exige minúsculas)
+        run: echo "IMAGEN=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hospital-etl" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGEN }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.title=hospital-etl
+            org.opencontainers.image.description=Motor ETL configurable por YAML (Bronze, Silver, Gold)
+
+      - name: Construir y publicar
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          build-args: ETL_VERSION=${{ steps.meta.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true
+
+      - name: La imagen publicada arranca el motor
+        run: |
+          docker pull "$IMAGEN:${{ steps.meta.outputs.version }}"
+          docker run --rm "$IMAGEN:${{ steps.meta.outputs.version }}" \
+            python -c "import src.ejecutar_pipeline, src.migrar, src.bronze, src.transformar, src.seudonimizacion"
+
+      - name: Escaneo de vulnerabilidades (informativo)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEN }}:${{ steps.meta.outputs.version }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Resumen
+        run: |
+          {
+            echo "## Imagen publicada"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Imagen | \`$IMAGEN:${{ steps.meta.outputs.version }}\` |"
+            echo "| Digest | \`${{ steps.build.outputs.digest }}\` |"
+            echo ""
+            echo "Etiquetas: ${{ steps.meta.outputs.tags }}" | tr '\n' ' '
+          } >> "$GITHUB_STEP_SUMMARY"

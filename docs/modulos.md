@@ -17,6 +17,7 @@ del proyecto con `python -m src.<modulo>`.
 | `rechazos.py` | Etapa `registrar_rechazos`: guarda en `etl_rechazos` cada registro rechazado de la ejecución, con tipo, motivo, fuente y el registro en JSON. |
 | `alertas.py` | Alertas al terminar cada ejecución, por correo (SMTP) o webhook (Slack, Teams, genérico). Prueba: `python -m src.alertas --prueba`. |
 | `bronze.py` | Etapa `escribir_bronze`: copia cada archivo de origen, una sola vez, en Parquet particionado por fuente y fecha de ingesta, en S3 o en una carpeta local. |
+| `reprocesar.py` | Reconstruye Silver y Gold desde Bronze, por fuente y rango de fechas: `python -m src.reprocesar --confirmar`. |
 | `seudonimizacion.py` | Seudónimos HMAC-SHA256 para las columnas con `seudonimizar: true` (se aplican en la consolidación) y conversión única de datos existentes: `python -m src.seudonimizacion --convertir`. |
 | `transformar.py` | Capa Gold: `dbt build` del dominio de `transformaciones.seleccion` (`--full-refresh` para reconstruir todo). |
 | `tablero.py` | Genera el tablero HTML de operación de todos los pipelines a partir de las vistas `vw_etl_*`: `python -m src.tablero`. |
@@ -80,4 +81,4 @@ métricas**. El orquestador las declara en `config.yaml` (`pipeline.tareas`).
 
 ---
 
-Documentación: versión 3.0.0
+Documentación: versión 3.1.0
