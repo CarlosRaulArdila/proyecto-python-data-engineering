@@ -5,6 +5,13 @@ y versionado semántico.
 
 ## [Sin publicar]
 
+### Corregido
+- Respaldos: si no está instalado `pg_dump`/`pg_restore` de la misma versión mayor que el
+  servidor, el respaldo falla con un mensaje claro en lugar de usar otra versión del PATH
+  (un cliente más nuevo genera respaldos que PostgreSQL 16 no puede restaurar).
+- CI: la integración instala `postgresql-client-16` y anota en el resumen las pruebas
+  que fallen.
+
 ## [4.0.0] - 2026-11-30 - Plantilla neutra: generador de pipelines, Airflow 3 y respaldos
 
 ### Añadido

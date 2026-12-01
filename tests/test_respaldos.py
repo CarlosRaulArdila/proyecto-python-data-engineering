@@ -59,7 +59,27 @@ def test_herramienta_de_la_misma_version_que_el_servidor(tmp_path, monkeypatch):
     monkeypatch.setenv("RESPALDO_CLIENTES_PG", str(tmp_path))
 
     assert r.herramienta("pg_dump", 16) == str(tmp_path / "16" / "bin" / "pg_dump")
-    assert r.herramienta("pg_dump", 17) == "pg_dump"  # no instalada: la del PATH
+
+
+def test_en_el_path_solo_se_acepta_la_misma_version(tmp_path, monkeypatch):
+
+    monkeypatch.setenv("RESPALDO_CLIENTES_PG", str(tmp_path / "no_hay"))
+    monkeypatch.setattr(r, "version_cliente", lambda programa: 18)
+
+    assert r.herramienta("pg_restore", 18) == "pg_restore"
+    with pytest.raises(RuntimeError, match="postgresql-client-16"):
+        r.herramienta("pg_restore", 16)  # uno más nuevo no sirve: respaldo irrestaurable
+
+
+def test_version_cliente(tmp_path):
+
+    programa = tmp_path / "pg_dump"
+    programa.write_text("#!/bin/sh\necho 'pg_dump (PostgreSQL) 16.15 (Ubuntu 16.15-1)'\n")
+    programa.chmod(0o755)
+
+    if os.name != "nt":
+        assert r.version_cliente(str(programa)) == 16
+    assert r.version_cliente(str(tmp_path / "no_existe")) is None
 
 
 # ---------------------------------------------------------------

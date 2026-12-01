@@ -87,8 +87,26 @@ def version_servidor(base: BaseDeDatos) -> int:
     return int(salida.strip()) // 10000
 
 
+def version_cliente(programa: str) -> int | None:
+    """Versión mayor de un cliente de PostgreSQL (p. ej. 'pg_dump (PostgreSQL) 16.4' -> 16)."""
+
+    try:
+        salida = subprocess.run([programa, "--version"], capture_output=True, text=True).stdout
+    except OSError:
+        return None
+    coincidencia = re.search(r"\)\s+(\d+)", salida)
+    return int(coincidencia.group(1)) if coincidencia else None
+
+
 def herramienta(nombre: str, version: int) -> str:
-    """Ruta de pg_dump/pg_restore de la versión indicada; si no está instalada, la del PATH."""
+    """
+    Ruta de pg_dump/pg_restore de la MISMA versión mayor que el servidor.
+
+    Primero busca /usr/lib/postgresql/<versión>/bin; si no está, acepta el del PATH
+    solo si es de esa versión. Con otra versión falla: un pg_dump más nuevo genera
+    respaldos que el servidor no puede restaurar (p. ej. SET transaction_timeout en
+    PostgreSQL 16), y uno más viejo no puede respaldarlo.
+    """
 
     directorio = Path(os.getenv("RESPALDO_CLIENTES_PG", DIRECTORIO_CLIENTES_PG))
     ruta = directorio / str(version) / "bin" / nombre
@@ -96,8 +114,14 @@ def herramienta(nombre: str, version: int) -> str:
     if ruta.exists():
         return str(ruta)
 
-    logger.warning("No hay %s %s instalado; se usa el del PATH.", nombre, version)
-    return nombre
+    encontrada = version_cliente(nombre)
+    if encontrada == version:
+        return nombre
+
+    raise RuntimeError(
+        f"Se necesita {nombre} {version} (la versión del servidor) y no está instalado"
+        f" (en el PATH: {encontrada or 'ninguno'}). Instale postgresql-client-{version}."
+    )
 
 
 def carpeta_respaldos() -> Path:
