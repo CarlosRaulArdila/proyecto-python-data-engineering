@@ -65,6 +65,7 @@ CLAVES_COLUMNA = {
     "alias",
     "puede_faltar",
     "formato",
+    "catalogo",
 }
 
 # Longitud de un seudónimo HMAC-SHA256 en hexadecimal (src/seudonimizacion.py)
@@ -84,6 +85,7 @@ class Columna:
     alias: tuple[str, ...] = ()  # otros encabezados posibles en el origen
     puede_faltar: bool = False   # una fuente puede no traer la columna (queda vacía)
     formato: tuple[str, ...] = ()  # formatos de fecha (strftime), en orden
+    catalogo: str | None = None  # unifica escrituras con un catálogo (src/catalogos.py)
 
     def a_fecha(self, serie: pd.Series) -> pd.Series:
         """
@@ -371,6 +373,14 @@ def construir_esquema(definicion: dict) -> Esquema:
             raise ValueError(
                 f"La columna '{item['nombre']}' tiene 'formato', que solo se admite "
                 "en columnas de tipo fecha."
+            )
+
+        if item.get("catalogo") is not None and (
+            item["tipo"] != "texto" or not isinstance(item["catalogo"], str)
+        ):
+            raise ValueError(
+                f"La columna '{item['nombre']}': 'catalogo' solo se admite en columnas "
+                "de tipo texto y debe ser el nombre de un catálogo."
             )
 
         if item.get("puede_faltar") and item.get("obligatoria", True):

@@ -95,6 +95,7 @@ esquema:
       tipo: "texto"
       etiqueta: "Especialidad"
       longitud_max: 60
+      catalogo: "especialidades"    # "repro" -> "Repro"; luego se valida la lista
 
     - nombre: "tipo_procedimiento"
       tipo: "texto"
@@ -114,6 +115,7 @@ esquema:
       alias: ["Cirujano", "Cirujano(Nombre y primer Apellido)"]
       longitud_max: 80
       obligatoria: false
+      catalogo: "cirujanos"         # una sola escritura por cirujano (ver catalogos)
 
     - nombre: "tecnica_anestesica"
       tipo: "texto"
@@ -301,13 +303,19 @@ esquema:
       derivada: true
 
 
-# Reglas de negocio (un registro que no cumple queda en etl_rechazos con el motivo)
+# Reglas de negocio (un registro que no cumple queda en etl_rechazos con el motivo;
+# lo que falta corregir: anestesia.vw_etl_rechazos_pendientes)
 reglas:
   - columna: "edad_paciente"
     tipo: "rango"
     min: 0
-    max: 120
-    mensaje: "Edad fuera de rango (0 a 120)"
+    max: 100
+    mensaje: "Edad fuera del rango permitido (0 a 100)"
+
+  - columna: "especialidad"
+    tipo: "valores_permitidos"
+    valores: ["Repro", "Dental", "Oftalmo", "Andrología"]
+    mensaje: "Especialidad no permitida (Repro, Dental, Oftalmo o Andrología)"
 
   - columna: "peso_kg"
     tipo: "rango"
@@ -328,18 +336,117 @@ reglas:
 
   - columna: "hora_inicio"
     tipo: "patron"
-    patron: "([01]?\\d|2[0-3]):[0-5]\\d"
-    mensaje: "Hora de inicio inválida (hh:mm)"
+    patron: "([01]\\d|2[0-3]):[0-5]\\d"
+    mensaje: "Hora de inicio inválida (formato 09:15)"
 
   - columna: "hora_salida"
     tipo: "patron"
-    patron: "([01]?\\d|2[0-3]):[0-5]\\d"
-    mensaje: "Hora de salida inválida (hh:mm)"
+    patron: "([01]\\d|2[0-3]):[0-5]\\d"
+    mensaje: "Hora de salida inválida (formato 09:15)"
 
   - columna: "tiempo_estancia"
     tipo: "patron"
-    patron: "\\d{1,3}:[0-5]\\d"
-    mensaje: "Tiempo de estancia inválido (hh:mm)"
+    patron: "\\d{2}:[0-5]\\d"
+    mensaje: "Duración inválida (formato 09:15)"
+
+
+# Catálogos: unifican las escrituras de un mismo valor (mayúsculas, tildes,
+# espacios, guiones). Viven en anestesia.etl_catalogo_valores; un nombre nuevo
+# se guarda como se escribió la PRIMERA vez (fecha más antigua) y las variantes
+# posteriores se corrigen a esa forma. Revisión: anestesia.vw_etl_catalogo_revision
+# (docs/catalogos.md explica cómo unir una variante con errores de escritura).
+catalogos:
+  cirujanos:
+    aprender: true
+    primera_por: "fecha"
+    valores:
+      - "María Jesús Puy"
+      - "Flavia Rodríguez"
+      - "Alex García-Faura"
+      - "Andreas Abraham-Zadeh"
+      - "Alicia Maqueda"
+      - "Silvia Agramunt"
+      - "Françoise Thepot"
+      - "Ricard Vidal"
+      - "Raffaele Rosania"
+      - "María Jesús López"
+      - "María Arqué"
+      - "Carlos Gasanz"
+      - "Ángel López"
+      - "Kristina Portela"
+      - "Pablo Luís Grases"
+      - "Marina Vilardell"
+      - "Giulio Timillero"
+      - "Juan José Guillén"
+      - "Marta Trullenque"
+      - "Antonio Piñera"
+      - "María Suarez"
+      - "Carolina Esteve"
+      - "Mónica Redondo"
+      - "Sara López"
+      - "Anna Blázquez"
+      - "Carlos Dosouto"
+      - "Patricia Muro"
+      - "Marina Martinez"
+      - "Anna Mallafré"
+      - "Rosa Trigas"
+      - "Patricia Zabala"
+      - "Anna Martí"
+      - "Desconocido"
+      - "Hans Arce"
+      - "Carla Castell"
+      - "Elena Calvo"
+      - "Nuno Alves"
+      - "Gemma Moreno"
+      - "Clara Colomé"
+      - "María Teresa Castro"
+      - "Inglés"
+      - "Jordi García Linares"
+      - "Sílvia Ferrero"
+      - "Lluis Aznar"
+      - "Pau Cahuana"
+      - "Mireia Velasco"
+      - "Amghar"
+      - "Piedad Soldado"
+      - "María Rosa Borras"
+      - "Sanchez"
+      - "Anais Kilian Grote"
+      - "Ariadna Tombas"
+      - "Gerard Serra"
+      - "Ángel García"
+      - "David Peet"
+      - "Jorge Pamias"
+      - "Ana Gil"
+      - "Mauricio Agüero"
+      - "Ferrán García"
+      - "Sofia"
+      - "Sergio Cabanillas"
+      - "Paula Casas"
+      - "Príncep"
+      - "Cristina García"
+      - "Mariona Monforte"
+      - "Josep Rubio"
+      - "Fre-Lac"
+      - "Juan Jose Vidal"
+      - "Daniel Gil"
+      - "Alejandra González"
+      - "Borja Marqués"
+      - "Francesca Morra"
+      - "Michaela Benigna"
+      - "Carles Catllà"
+      - "Gloria Pagnini"
+      - "Arancha"
+      - "Katelin"
+      - "Juancho"
+      - "Concepció Rafart"
+      - "Sandra Cardona"
+      - "Dr. Pérez de Rozas"
+      - "Gaspar Serra"
+      - "Marta Moragón"
+
+  especialidades:
+    aprender: false               # una especialidad desconocida se rechaza (regla)
+    valores: ["Repro", "Dental", "Oftalmo", "Andrología"]
 
 
 calidad:
@@ -425,6 +532,10 @@ pipeline:
     - nombre: "limpiar"
       modulo: "src.limpiar_datos"
       funcion: "ejecutar_limpieza"
+
+    - nombre: "normalizar_catalogos"
+      modulo: "src.catalogos"
+      funcion: "normalizar_catalogos"
 
     - nombre: "validar"
       modulo: "src.validar_reglas"

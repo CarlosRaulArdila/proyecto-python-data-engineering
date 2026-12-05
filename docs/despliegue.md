@@ -93,10 +93,10 @@ docker compose ps
 
 5. Construir la imagen ETL
 Desde Ubuntu/WSL:
-docker build --build-arg ETL_VERSION=4.1.1 -t motor-etl:4.1.1 \
+docker build --build-arg ETL_VERSION=4.2.0 -t motor-etl:4.2.0 \
 /mnt/c/Users/User/Documents/proyecto_python_data_engineering
 
-Importante: el DAG usa por defecto la imagen motor-etl:4.1.1.
+Importante: el DAG usa por defecto la imagen motor-etl:4.2.0.
 La imagen debe reconstruirse después de actualizar el código.
 
 La imagen contiene el código Python y la configuración necesaria para ejecutar el pipeline.
@@ -158,7 +158,7 @@ Variables de entorno opcionales del scheduler:
 |---|---|
 | ETL_CONFIGS_DIR | /opt/airflow/proyecto_etl |
 | ETL_PROJECT_PATH | /mnt/c/Users/User/Documents/proyecto_python_data_engineering |
-| ETL_IMAGE | motor-etl:4.1.1 |
+| ETL_IMAGE | motor-etl:4.2.0 |
 | ETL_DOCKER_NETWORK | airflow-docker_default |
 
 Cambiar el horario de un pipeline no requiere reconstruir la imagen. Cualquier
@@ -178,7 +178,7 @@ Variables de entorno opcionales del scheduler (si no se definen se usan los valo
 | Variable | Valor por defecto |
 |---|---|
 | ETL_PROJECT_PATH | /mnt/c/Users/User/Documents/proyecto_python_data_engineering |
-| ETL_IMAGE | motor-etl:4.1.1 |
+| ETL_IMAGE | motor-etl:4.2.0 |
 | ETL_DOCKER_NETWORK | airflow-docker_default |
 | ETL_AIRFLOW_CONN_ID | hospital_dw_etl |
 | ETL_ENVIRONMENT | desarrollo |
@@ -224,4 +224,4 @@ Para reutilizar esta plantilla se deben adaptar:
 6. Los volúmenes y carpetas de datos.
 7. La base de datos y tabla de destino.
 
-Versión documentada: 4.1.1
+Versión documentada: 4.2.0

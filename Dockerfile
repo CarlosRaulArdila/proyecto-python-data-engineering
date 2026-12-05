@@ -36,7 +36,7 @@ RUN echo "Parches del sistema: ${ACTUALIZACION_SO}" \
 
 # La version se declara DESPUES de instalar dependencias: cambiarla no
 # invalida las capas anteriores (no se vuelve a descargar nada).
-ARG ETL_VERSION=4.1.1
+ARG ETL_VERSION=4.2.0
 
 LABEL org.opencontainers.image.title="motor-etl" \
       org.opencontainers.image.version="${ETL_VERSION}" \

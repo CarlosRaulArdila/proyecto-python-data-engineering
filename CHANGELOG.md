@@ -5,7 +5,17 @@ y versionado semántico.
 
 ## [Sin publicar]
 
+## [4.2.0] - 2026-12-05 - Catálogos de valores y reglas de anestesia
+
 ### Añadido
+- **Catálogos de valores** (`catalogos` en config.yaml, columna `catalogo`): unifican
+  las escrituras de un mismo valor (mayúsculas, tildes, espacios, guiones). Un valor
+  nuevo se aprende con su primera escritura; las variantes con errores de escritura
+  quedan con una sugerencia para revisar (`vw_etl_catalogo_revision`). Las
+  correcciones se aplican también a lo ya cargado. Tabla `etl_catalogo_valores`,
+  etapa `normalizar_catalogos`. Ver docs/catalogos.md.
+- anestesia: catálogo de 83 cirujanos y de especialidades; reglas de especialidad
+  permitida, edad 0–100 y horas/duración con formato 09:15 (migración V008).
 - Vista `vw_etl_rechazos_pendientes`: solo los rechazos de la última vez que se procesó
   cada fuente (lo que falta corregir); al corregir y reprocesar desaparecen. El
   historial sigue en `etl_rechazos` / `vw_etl_rechazos_resumen`. Incluida en la

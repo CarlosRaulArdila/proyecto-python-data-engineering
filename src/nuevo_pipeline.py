@@ -154,7 +154,8 @@ def migracion_permisos(config: dict, usuario: str, nombre: str) -> str:
     vistas = ", ".join(
         f"{{{{esquema}}}}.{v}" for v in
         ("vw_etl_salud", "vw_etl_ejecuciones", "vw_etl_calidad_diaria",
-         "vw_etl_rechazos_resumen", "vw_etl_rechazos_pendientes", "vw_etl_linaje")
+         "vw_etl_rechazos_resumen", "vw_etl_rechazos_pendientes", "vw_etl_linaje",
+         "vw_etl_catalogo_revision")
     )
     ordenes = [
         "GRANT USAGE ON SCHEMA {{esquema}} TO %(u)s",
@@ -162,6 +163,7 @@ def migracion_permisos(config: dict, usuario: str, nombre: str) -> str:
         "GRANT SELECT, INSERT, UPDATE ON {{esquema}}.etl_auditoria TO %(u)s",
         "GRANT SELECT, INSERT ON {{esquema}}.etl_archivos_procesados TO %(u)s",
         "GRANT SELECT ON {{esquema}}.etl_migraciones TO %(u)s",
+        "GRANT SELECT, INSERT, UPDATE ON {{esquema}}.etl_catalogo_valores TO %(u)s",
         "GRANT SELECT, INSERT ON {{esquema}}.etl_rechazos TO %(u)s",
         f"GRANT SELECT ON {vistas} TO %(u)s",
         f"CREATE SCHEMA IF NOT EXISTS gold_{nombre} AUTHORIZATION %(u)s",

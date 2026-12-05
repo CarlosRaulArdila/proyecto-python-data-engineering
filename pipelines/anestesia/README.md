@@ -42,10 +42,18 @@ Las incidencias (pre, en clínica, en domicilio) y la técnica anestésica puede
 vacías: el registro de la cirugía se carga igual y, cuando se completa el seguimiento
 en la hoja, la siguiente ejecución lo **actualiza** (UPSERT por `ID` + pestaña).
 
+## Nombres de cirujanos (catálogo)
+
+Cada cirujano queda con una sola escritura: la de la lista de `config.yaml`
+(`catalogos.cirujanos`) o, si es nuevo, la de su primera aparición. Mayúsculas,
+tildes y espacios se corrigen solos; los errores de escritura («Guilio», «M. Benigna»)
+quedan para confirmar en `anestesia.vw_etl_catalogo_revision`. Ver docs/catalogos.md.
+
 ## Reglas de calidad
 
-Edad 0–120, peso 1–350 kg, altura 30–250 cm, ASA I–VI (con E opcional) y horas en
-formato hh:mm. Un registro que no cumple no se carga: queda en
+Edad 0–100, especialidad (Repro, Dental, Oftalmo, Andrología), peso 1–350 kg, altura
+30–250 cm, ASA I–VI (con E opcional), horas y duración en formato 09:15, y fechas
+`dd/mm/aaaa` («Fecha y Hora» de 2026: `24/11/2026 09:52`). Un registro que no cumple no se carga: queda en
 `anestesia.etl_rechazos` con el motivo, para corregirlo en la hoja (en la siguiente
 ejecución entra solo). Se avisa por correo si se rechaza más del 10 %.
 
