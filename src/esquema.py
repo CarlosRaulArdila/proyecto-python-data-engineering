@@ -86,17 +86,33 @@ class Columna:
     formato: tuple[str, ...] = ()  # formatos de fecha (strftime), en orden
 
     def a_fecha(self, serie: pd.Series) -> pd.Series:
-        """Convierte a fecha con los formatos declarados (NaT si ninguno sirve)."""
+        """
+        Convierte a fecha con los formatos declarados. NaT si ninguno sirve o si el
+        año está fuera de ANIOS_VALIDOS (p. ej. '11/03/0204', un error de digitación).
+        """
         if not self.formato:
-            return pd.to_datetime(serie, errors="coerce")
+            return _en_rango(pd.to_datetime(serie, errors="coerce"))
         texto = serie.astype("string").str.strip()
         resultado = pd.Series(pd.NaT, index=serie.index, dtype="datetime64[ns]")
         for formato in self.formato:
             faltan = resultado.isna()
             if not faltan.any():
                 break
-            resultado[faltan] = pd.to_datetime(texto[faltan], format=formato, errors="coerce")
+            resultado[faltan] = _en_rango(
+                pd.to_datetime(texto[faltan], format=formato, errors="coerce")
+            )
         return resultado
+
+
+# Años admitidos en columnas de fecha: fuera de este rango es un error de digitación
+ANIOS_VALIDOS = (1900, 2100)
+
+
+def _en_rango(fechas: pd.Series) -> pd.Series:
+    """Fechas fuera de ANIOS_VALIDOS -> NaT, en resolución de nanosegundos."""
+    fechas = pd.Series(fechas)
+    validas = fechas.notna() & fechas.dt.year.between(*ANIOS_VALIDOS)
+    return fechas.where(validas).astype("datetime64[ns]")
 
 
 def normalizar_encabezado(texto: str) -> str:

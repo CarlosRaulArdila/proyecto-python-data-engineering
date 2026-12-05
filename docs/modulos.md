@@ -86,4 +86,4 @@ métricas**. El orquestador las declara en `config.yaml` (`pipeline.tareas`).
 
 ---
 
-Documentación: versión 4.1.0
+Documentación: versión 4.1.1

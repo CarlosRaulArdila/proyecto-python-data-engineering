@@ -46,6 +46,27 @@ x-airflow-common: &airflow-common
     postgres:
       condition: service_healthy
 
+# Con Docker en WSL, si los contenedores arrancan junto con Windows antes de que
+# C: esté montado, las carpetas del proyecto aparecen VACÍAS y Airflow pierde los
+# DAG sin avisar. Esta verificación hace que el servicio termine con error en ese
+# caso; restart: unless-stopped lo vuelve a arrancar (con los montajes ya listos).
+x-verificar-montajes: &verificar-montajes
+  - /usr/bin/dumb-init
+  - --
+  - /bin/bash
+  - -c
+  - |
+    for archivo in /opt/airflow/dags/proyecto_python_data_engineering/fabrica_pipelines_etl.py \
+                   /opt/airflow/proyecto_etl/config/config.yaml; do
+      if [ ! -f "$$archivo" ]; then
+        echo "Montaje vacío: falta $$archivo (¿C: aún no montado en WSL?). Reintento." >&2
+        sleep 20
+        exit 1
+      fi
+    done
+    exec /entrypoint "$$@"
+  - --
+
 services:
   postgres:
     image: postgres:16
@@ -114,6 +135,7 @@ services:
 
   api-server:
     <<: *airflow-common
+    entrypoint: *verificar-montajes
     command: api-server
     restart: unless-stopped
     ports:
@@ -130,6 +152,7 @@ services:
 
   scheduler:
     <<: *airflow-common
+    entrypoint: *verificar-montajes
     command: scheduler
     restart: unless-stopped
     # LocalExecutor: las tareas corren aquí y lanzan los contenedores del motor
@@ -165,6 +188,7 @@ services:
   # Airflow 3: el análisis de los archivos de DAG es un servicio aparte
   dag-processor:
     <<: *airflow-common
+    entrypoint: *verificar-montajes
     command: dag-processor
     restart: unless-stopped
     depends_on:

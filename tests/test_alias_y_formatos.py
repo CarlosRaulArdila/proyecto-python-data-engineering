@@ -152,3 +152,22 @@ def test_frescura_no_vigila_fuentes_historicas():
 
     with pytest.raises(ValueError, match="false"):
         validar_config_frescura({"max_horas": 48, "por_fuente": {"x": True}})
+
+
+def test_anio_mal_digitado_se_rechaza_sin_detener_el_pipeline():
+
+    serie = pd.Series(["11/03/0204", "11/03/2024", "01/01/9999", "05/03/2026 08:30"])
+    fechas = ESQUEMA.columna("fecha").a_fecha(serie)
+    assert fechas.isna().tolist() == [True, False, True, False]
+
+    sin_formato = construir_esquema({"columnas": [{"nombre": "f", "tipo": "fecha"}]})
+    fechas = sin_formato.columna("f").a_fecha(pd.Series(["0204-03-11", "2024-03-11"]))
+    assert fechas.isna().tolist() == [True, False]
+
+    df = pd.DataFrame({
+        "registro_id": ["1", "2"], "clinica": ["a", "a"], "fecha": ["11/03/0204", "11/03/2024"],
+        "incidencia_clinica": ["NO", "NO"], "peso": [None, None], "origen": ["x", "x"],
+    })
+    validos, rechazados = validar_dataframe(df, ESQUEMA, [])
+    assert list(validos["registro_id"]) == ["2"]
+    assert "fecha inválida" in rechazados["errores_validacion"].iloc[0].lower()

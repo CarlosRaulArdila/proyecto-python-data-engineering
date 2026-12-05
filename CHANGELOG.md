@@ -5,6 +5,16 @@ y versionado semántico.
 
 ## [Sin publicar]
 
+## [4.1.1] - 2026-12-05 - Fechas mal digitadas y arranque con WSL
+
+### Corregido
+- Una fecha con el año mal digitado (p. ej. `11/03/0204`) detenía todo el pipeline;
+  ahora ese registro se rechaza como «Fecha inválida» (años admitidos: 1900–2100).
+- Airflow (`despliegue/airflow`): si los contenedores arrancan antes de que Windows
+  monte `C:` en WSL, las carpetas del proyecto quedaban vacías y los DAG desaparecían
+  sin aviso. api-server, scheduler y dag-processor ahora verifican sus montajes al
+  arrancar y, si están vacíos, terminan con error para que Docker los reinicie.
+
 ## [4.1.0] - 2026-12-05 - Fuentes reales: plantillas distintas y datos de salud
 
 ### Añadido

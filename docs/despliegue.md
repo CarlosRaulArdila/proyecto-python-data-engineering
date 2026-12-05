@@ -64,10 +64,20 @@ Este entorno es independiente del de Airflow y usa por defecto el puerto
 
 | Servicio | Función | Puerto |
 |---|---|---:|
-| postgres | Base de datos de metadatos de Airflow | 5433 |
-| scheduler | Programa y ejecuta los DAG | Interno |
-| webserver | Interfaz web de Airflow | 8080 |
+| postgres | Base de datos de metadatos de Airflow | Interno |
+| scheduler | Programa y ejecuta los DAG (LocalExecutor) | Interno |
+| dag-processor | Analiza los archivos de DAG | Interno |
+| api-server | Interfaz web y API de Airflow | 8080 |
 | warehouse | Base de datos PostgreSQL del proyecto | 5434 |
+| seaweedfs | Capa Bronze (S3) | 127.0.0.1 |
+
+**Arranque con Windows (WSL).** Si Docker inicia los contenedores antes de que Windows
+monte `C:` dentro de WSL, las carpetas del proyecto se ven vacías. api-server,
+scheduler y dag-processor lo comprueban al arrancar (`x-verificar-montajes` en
+`docker-compose.yaml`): si falta un archivo del proyecto terminan con error y
+`restart: unless-stopped` los reinicia hasta que los montajes estén listos. En los
+logs se ve como «Montaje vacío: ... Reintento». Si aun así no aparecen los DAG:
+`docker compose up -d --force-recreate`.
 
 ## 4. Iniciar el entorno de Airflow
 
@@ -83,10 +93,10 @@ docker compose ps
 
 5. Construir la imagen ETL
 Desde Ubuntu/WSL:
-docker build --build-arg ETL_VERSION=4.1.0 -t motor-etl:4.1.0 \
+docker build --build-arg ETL_VERSION=4.1.1 -t motor-etl:4.1.1 \
 /mnt/c/Users/User/Documents/proyecto_python_data_engineering
 
-Importante: el DAG usa por defecto la imagen motor-etl:4.1.0.
+Importante: el DAG usa por defecto la imagen motor-etl:4.1.1.
 La imagen debe reconstruirse después de actualizar el código.
 
 La imagen contiene el código Python y la configuración necesaria para ejecutar el pipeline.
@@ -148,7 +158,7 @@ Variables de entorno opcionales del scheduler:
 |---|---|
 | ETL_CONFIGS_DIR | /opt/airflow/proyecto_etl |
 | ETL_PROJECT_PATH | /mnt/c/Users/User/Documents/proyecto_python_data_engineering |
-| ETL_IMAGE | motor-etl:4.1.0 |
+| ETL_IMAGE | motor-etl:4.1.1 |
 | ETL_DOCKER_NETWORK | airflow-docker_default |
 
 Cambiar el horario de un pipeline no requiere reconstruir la imagen. Cualquier
@@ -168,7 +178,7 @@ Variables de entorno opcionales del scheduler (si no se definen se usan los valo
 | Variable | Valor por defecto |
 |---|---|
 | ETL_PROJECT_PATH | /mnt/c/Users/User/Documents/proyecto_python_data_engineering |
-| ETL_IMAGE | motor-etl:4.1.0 |
+| ETL_IMAGE | motor-etl:4.1.1 |
 | ETL_DOCKER_NETWORK | airflow-docker_default |
 | ETL_AIRFLOW_CONN_ID | hospital_dw_etl |
 | ETL_ENVIRONMENT | desarrollo |
@@ -214,4 +224,4 @@ Para reutilizar esta plantilla se deben adaptar:
 6. Los volúmenes y carpetas de datos.
 7. La base de datos y tabla de destino.
 
-Versión documentada: 4.1.0
+Versión documentada: 4.1.1
