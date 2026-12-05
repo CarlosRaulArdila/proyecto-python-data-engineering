@@ -376,7 +376,7 @@ catalogos:
       - "Kristina Portela"
       - "Pablo Luís Grases"
       - "Marina Vilardell"
-      - "Giulio Timillero"
+      - "Guilio Timillero"
       - "Juan José Guillén"
       - "Marta Trullenque"
       - "Antonio Piñera"
@@ -387,7 +387,7 @@ catalogos:
       - "Anna Blázquez"
       - "Carlos Dosouto"
       - "Patricia Muro"
-      - "Marina Martinez"
+      - "María Martínez"
       - "Anna Mallafré"
       - "Rosa Trigas"
       - "Patricia Zabala"
@@ -408,7 +408,7 @@ catalogos:
       - "Mireia Velasco"
       - "Amghar"
       - "Piedad Soldado"
-      - "María Rosa Borras"
+      - "Rosa Maria Borràs"
       - "Sanchez"
       - "Anais Kilian Grote"
       - "Ariadna Tombas"
@@ -443,6 +443,16 @@ catalogos:
       - "Dr. Pérez de Rozas"
       - "Gaspar Serra"
       - "Marta Moragón"
+      - "Silvia Romero"
+      - "Menta"
+      - "Vicenç"
+    # Variantes confirmadas que no son solo tildes/mayúsculas
+    sinonimos:
+      "Giulio Timillero": "Guilio Timillero"
+      "María Rosa Borras": "Rosa Maria Borràs"
+      "Marina Martinez": "María Martínez"
+      "M. Benigna": "Michaela Benigna"
+      "Moragon": "Marta Moragón"
 
   especialidades:
     aprender: false               # una especialidad desconocida se rechaza (regla)
