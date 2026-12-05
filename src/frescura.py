@@ -11,6 +11,7 @@ etapa mide, por fuente, cuánto hace que llegó un archivo con contenido NUEVO
       accion: "advertir"       # advertir (alerta ADVERTENCIA) | fallar
       por_fuente:              # opcional: umbrales distintos
         "Hospital 3": 168
+        "Histórico 2023": false  # fuente cerrada (no recibe datos nuevos): no se vigila
 
 - advertir: la ejecución termina EXITOSO con advertencia, que llega por los
   canales de alerta configurados (estado ADVERTENCIA).
@@ -53,8 +54,12 @@ def validar_config_frescura(seccion: dict | None) -> dict | None:
 
     por_fuente = seccion.get("por_fuente") or {}
     for fuente, horas in por_fuente.items():
-        if not isinstance(horas, (int, float)) or horas <= 0:
-            raise ValueError(f"frescura.por_fuente[{fuente!r}] debe ser mayor que 0.")
+        if horas is False:
+            continue  # fuente histórica: no se vigila
+        if isinstance(horas, bool) or not isinstance(horas, (int, float)) or horas <= 0:
+            raise ValueError(
+                f"frescura.por_fuente[{fuente!r}] debe ser mayor que 0 (o false para no vigilarla)."
+            )
 
     return {"max_horas": max_horas, "accion": accion, "por_fuente": por_fuente}
 
@@ -102,6 +107,8 @@ def evaluar(
 
     for fuente in fuentes:
         umbral = seccion["por_fuente"].get(fuente, seccion["max_horas"])
+        if umbral is False:
+            continue
         ultimo = ultimos.get(fuente)
         horas = None if ultimo is None else (ahora - ultimo).total_seconds() / 3600
 

@@ -192,6 +192,17 @@ def _es_vacio(serie: pd.Series) -> pd.Series:
     return vacio
 
 
+def _booleano_o_none(valor):
+    if pd.isna(valor):
+        return None
+    from src.esquema import _a_booleano
+
+    try:
+        return _a_booleano(valor)
+    except ValueError:
+        return None
+
+
 def validar_dataframe(df: pd.DataFrame, esquema: Esquema, reglas: list[Regla]):
     """
     Aplica las reglas automáticas del esquema y las reglas de negocio.
@@ -221,8 +232,12 @@ def validar_dataframe(df: pd.DataFrame, esquema: Esquema, reglas: list[Regla]):
             registrar(vacio, f"{etiqueta} vacío")
 
         if columna.tipo == "fecha":
-            convertida = pd.to_datetime(serie, errors="coerce")
+            convertida = columna.a_fecha(serie)
             registrar(convertida.isna() & ~vacio, f"{etiqueta} inválida")
+
+        elif columna.tipo == "booleano":
+            convertida = serie.where(~vacio).map(_booleano_o_none)
+            registrar(convertida.isna() & ~vacio, f"{etiqueta} no es sí/no")
 
         elif columna.tipo in ("entero", "decimal"):
             convertida = pd.to_numeric(serie, errors="coerce")

@@ -22,6 +22,7 @@ target-path: "target"
 clean-targets: ["target", "dbt_packages", "logs"]
 
 vars:
+  esquema_anestesia: "anestesia"
   # Esquema Silver de cada dominio (base_datos.esquema de su config.yaml)
   esquema_hospital: "public"
   esquema_ventas: "ventas"
@@ -38,6 +39,8 @@ models:
       +schema: gold_hospital
     ventas:
       +schema: gold_ventas
+    anestesia:
+      +schema: gold_anestesia
 
 flags:
   send_anonymous_usage_stats: false   # sin telemetría hacia dbt Labs

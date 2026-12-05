@@ -57,6 +57,16 @@ def validar_fuente(fuente: dict) -> None:
             f"La fuente '{nombre}' tiene un tipo inválido: {tipo!r}. Use {sorted(TIPOS)}."
         )
 
+    excluir = fuente.get("excluir_columnas")
+    if excluir is not None:
+        if tipo != "google_sheets":
+            raise ValueError(
+                f"La fuente '{nombre}': 'excluir_columnas' solo se admite en google_sheets "
+                "(se aplica al descargar, antes de escribir nada en disco)."
+            )
+        if not isinstance(excluir, list) or not all(isinstance(c, str) and c for c in excluir):
+            raise ValueError(f"La fuente '{nombre}': 'excluir_columnas' debe ser una lista.")
+
     if tipo in TIPOS_REMOTOS:
         faltantes = [c for c in OBLIGATORIOS_REMOTOS[tipo] if not fuente.get(c)]
         if faltantes:

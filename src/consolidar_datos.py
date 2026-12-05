@@ -50,7 +50,9 @@ def leer_fuente(
     from src.fuentes import leer_tabla
 
     # Sin esquema se lee todo como texto: nunca se pierden ceros iniciales
-    dtypes = esquema.dtypes_lectura() if esquema else str
+    # Con alias los encabezados del origen no son los del esquema: todo como texto
+    # (los tipos se validan después; así no se pierden ceros iniciales).
+    dtypes = esquema.dtypes_lectura() if esquema and not esquema.usa_alias else str
 
     df = leer_tabla(ruta, config_fuente, dtype=dtypes)
 

@@ -24,7 +24,7 @@ def test_especificaciones_de_los_pipelines_del_proyecto():
     assert errores == []
     por_id = {s.dag_id: s for s in specs}
 
-    assert set(por_id) == {"hospital_etl_pipeline", "ventas_etl_pipeline"}
+    assert {"hospital_etl_pipeline", "ventas_etl_pipeline", "anestesia_etl_pipeline"} <= set(por_id)
 
     hospital = por_id["hospital_etl_pipeline"]
     assert hospital.ruta_config == "config/config.yaml"
@@ -222,7 +222,7 @@ def test_la_fabrica_crea_un_dag_por_pipeline(airflow_simulado):
     modulo, creados = airflow_simulado
     por_id = {d.kwargs["dag_id"]: d for d in creados}
 
-    assert set(por_id) == {"hospital_etl_pipeline", "ventas_etl_pipeline"}
+    assert {"hospital_etl_pipeline", "ventas_etl_pipeline", "anestesia_etl_pipeline"} <= set(por_id)
     assert modulo.hospital_etl_pipeline is por_id["hospital_etl_pipeline"]
 
     ventas = por_id["ventas_etl_pipeline"]

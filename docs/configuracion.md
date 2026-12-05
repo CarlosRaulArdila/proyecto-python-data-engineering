@@ -22,7 +22,7 @@ Entre sus configuraciones se encuentran:
 | `proyecto` | Nombre, versión y entorno. |
 | `fuentes` | Fuentes de entrada: `nombre` (se guarda en `hospital_origen`), `tipo` (`csv` por defecto, `excel`, `google_sheets`, `sharepoint`) y, para las locales, `archivo` (nombre exacto) o `patron` (comodines, para lotes). Ver [Fuentes de datos](fuentes.md). |
 | `ingesta` | `modo`: `completa` (todos los archivos en cada ejecución) o `incremental` (solo archivos no cargados antes, por hash SHA-256). |
-| `esquema` | Contrato de datos: columnas en orden, `tipo` (texto, entero, decimal, fecha, booleano), `obligatoria`, `derivada`, `longitud_max`, `seudonimizar` y `descripcion`. |
+| `esquema` | Contrato de datos: columnas en orden, `tipo` (texto, entero, decimal, fecha, booleano), `obligatoria`, `derivada`, `longitud_max`, `seudonimizar`, `descripcion`, y para fuentes con otros encabezados `alias`, `puede_faltar` y `formato` (fechas). Ver [Fuentes de datos](fuentes.md#5-encabezados-distintos-entre-fuentes). |
 | `seudonimizacion` | Opcional: `clave_env`, nombre de la variable con la clave HMAC (por defecto `ETL_SEUDONIMIZACION_SECRET`). Ver [Seudonimización](seudonimizacion.md). |
 | `reglas` | Reglas de negocio: `columna`, `tipo` (`rango`, `valores_permitidos`, `patron`), sus parámetros y el `mensaje` de rechazo. Se suman a las reglas automáticas del esquema. |
 | `calidad` | Umbrales: `max_porcentaje_rechazo` (0-100), `min_registros_extraidos` y `accion` (`fallar`: no carga; `advertir`: carga y anota en `etl_auditoria.advertencias`). |
@@ -127,7 +127,7 @@ El archivo `.env` no debe publicarse ni compartirse.
 
 El proyecto utiliza `Dockerfile` para construir la imagen:
 
-`motor-etl:4.0.0` (la versión se pasa con `--build-arg ETL_VERSION`)
+`motor-etl:4.1.0` (la versión se pasa con `--build-arg ETL_VERSION`)
 
 Airflow ejecuta esta imagen mediante `DockerOperator`.
 
@@ -167,4 +167,4 @@ Ver [Seudonimización](seudonimizacion.md).
 ## 9. Estado
 
 Documento elaborado a partir de la configuración del proyecto
-hospitalario, versión 4.0.0.
+hospitalario, versión 4.1.0.

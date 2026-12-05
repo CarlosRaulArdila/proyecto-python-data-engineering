@@ -146,6 +146,7 @@ def tabla_bronze(
     seudonimizadas: list[str],
     clave: bytes | None,
     config_fuente: dict | None = None,
+    mapa_encabezados=None,
 ):
     """Lee el archivo (CSV o Excel) sin interpretar nada (todo texto) y añade el linaje."""
 
@@ -157,6 +158,9 @@ def tabla_bronze(
     df = leer_tabla(ruta_csv, config_fuente, texto_literal=True)
 
     presentes = [c for c in seudonimizadas if c in df.columns]
+    if mapa_encabezados:  # el encabezado del origen puede ser un alias
+        mapa = mapa_encabezados(list(df.columns))
+        presentes = [e for e, c in mapa.items() if c in seudonimizadas]
     if presentes:
         df = seudonimizar_dataframe(df, presentes, clave)
 
@@ -216,7 +220,8 @@ def escribir_bronze(
         logger.info("Bronze: no hay archivos nuevos en esta ejecución.")
         return {"archivos_bronze": 0}
 
-    seudonimizadas = obtener_esquema(config).seudonimizadas
+    esquema = obtener_esquema(config)
+    seudonimizadas = esquema.seudonimizadas
     clave = obtener_clave(config) if seudonimizadas else None
 
     fs, base = sistema_de_archivos(seccion["ruta"])
@@ -242,6 +247,7 @@ def escribir_bronze(
         tabla = tabla_bronze(
             Path(archivo["ruta"]), archivo["fuente"], huella, run_id, ahora, seudonimizadas, clave,
             config_fuente=por_nombre.get(archivo["fuente"]),
+            mapa_encabezados=esquema.mapa_encabezados if esquema.usa_alias else None,
         )
 
         fs.create_dir(destino.rsplit("/", 1)[0], recursive=True)

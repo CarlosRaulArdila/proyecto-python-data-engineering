@@ -5,7 +5,7 @@ propio: todo su comportamiento está en `config.yaml`.
 
 | Elemento | Valor |
 |---|---|
-| Esquema Silver | `$esquema` (tabla `registros`) |
+| Esquema Silver | `$esquema` (tabla en `base_datos.tabla_destino`) |
 | Esquema Gold | `gold_$nombre` (modelos en `transformaciones/models/$nombre/`) |
 | Bronze | `s3://etl-bronze/$nombre` |
 | DAG de Airflow | `${nombre}_etl_pipeline` |

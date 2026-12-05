@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: silver_anestesia
+    description: "Capa Silver del pipeline anestesia (pipelines/anestesia/config.yaml)."
+    schema: "{{ var('esquema_anestesia') }}"
+    tables:
+      - name: procedimientos
+        description: "Registros validados. Clave de negocio: registro_id, origen."

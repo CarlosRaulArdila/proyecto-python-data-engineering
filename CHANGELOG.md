@@ -5,7 +5,25 @@ y versionado semántico.
 
 ## [Sin publicar]
 
+## [4.1.0] - 2026-12-05 - Fuentes reales: plantillas distintas y datos de salud
+
+### Añadido
+- **Pipeline `anestesia`**: registro quirúrgico desde Google Sheets (libros DATOS
+  2023–2026 e I. Marqués 2025–2026, 6 pestañas), con datos de salud protegidos.
+- Esquema: `alias` (encabezados alternativos en el origen, sin importar tildes,
+  mayúsculas ni espacios; `*` admite el resto del texto), `puede_faltar` (una fuente
+  puede no traer la columna) y `formato` en fechas (p. ej. `%d/%m/%Y`, varios en orden).
+- Fuentes `google_sheets`: `excluir_columnas` descarta datos personales al descargar,
+  antes de escribir nada en disco.
+- Frescura: `por_fuente: {"Fuente histórica": false}` deja de vigilar una fuente cerrada.
+- Validación de columnas `booleano` (sí/no): un valor no reconocido rechaza el registro
+  en lugar de detener el pipeline.
+
 ### Corregido
+- Columnas opcionales vacías: un entero vacío detenía la carga y un texto vacío se
+  guardaba como "nan"; ahora se guardan como NULL.
+- Bronze seudonimiza también cuando el encabezado del origen es un alias.
+- Fechas día/mes: con `formato` ya no se interpretan como mes/día.
 - Respaldos: si no está instalado `pg_dump`/`pg_restore` de la misma versión mayor que el
   servidor, el respaldo falla con un mensaje claro en lugar de usar otra versión del PATH
   (un cliente más nuevo genera respaldos que PostgreSQL 16 no puede restaurar).

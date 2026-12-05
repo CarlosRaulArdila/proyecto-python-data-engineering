@@ -117,6 +117,20 @@ def token_google() -> str:
     return credenciales.token
 
 
+def columnas_excluidas(encabezados: list, patrones: list[str]) -> set[int]:
+    """Posiciones de los encabezados que coinciden con algún patrón (sin tildes; admite *)."""
+
+    from fnmatch import fnmatchcase
+
+    from src.esquema import normalizar_encabezado
+
+    normalizados = [normalizar_encabezado(p) for p in patrones]
+    return {
+        i for i, encabezado in enumerate(encabezados)
+        if any(fnmatchcase(normalizar_encabezado(encabezado), p) for p in normalizados)
+    }
+
+
 def descargar_google_sheets(fuente: dict, destino: Path, token: str) -> int:
     """Escribe la pestaña como CSV (primera fila = encabezados). Devuelve las filas de datos."""
 
@@ -142,10 +156,21 @@ def descargar_google_sheets(fuente: dict, destino: Path, token: str) -> int:
         raise ErrorDeExtraccion(f"La pestaña '{pestana}' de '{fuente['nombre']}' está vacía.")
 
     ancho = len(valores[0])
+    # La API omite las celdas vacías al final de cada fila: se completan
+    filas = [fila[:ancho] + [""] * (ancho - len(fila)) for fila in valores]
+
+    # Datos personales que el pipeline no necesita: no llegan nunca al disco
+    excluidas = columnas_excluidas(filas[0], fuente.get("excluir_columnas") or [])
+    if excluidas:
+        filas = [[c for i, c in enumerate(fila) if i not in excluidas] for fila in filas]
+        logger.info(
+            "%s: %s columnas excluidas en la descarga (excluir_columnas).",
+            fuente["nombre"], len(excluidas),
+        )
+
     salida = io.StringIO()
     escritor = csv.writer(salida, lineterminator="\n")
-    # La API omite las celdas vacías al final de cada fila: se completan
-    escritor.writerows(fila[:ancho] + [""] * (ancho - len(fila)) for fila in valores)
+    escritor.writerows(filas)
 
     escribir_atomico(destino, salida.getvalue().encode("utf-8"))
     return len(valores) - 1

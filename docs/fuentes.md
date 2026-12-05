@@ -46,6 +46,14 @@ Configuración (una vez):
 
 Se usa el permiso `spreadsheets.readonly`: la cuenta de servicio no puede modificar hojas.
 
+**Datos personales que el pipeline no necesita** (nombres, teléfonos): declárelos en
+`excluir_columnas` y se descartan al descargar, antes de escribir nada en disco; no
+llegan a Bronze, logs ni base de datos. Admite `*` y no distingue tildes ni mayúsculas.
+
+```yaml
+    excluir_columnas: ["Nombre del Paciente", "Teléfono"]
+```
+
 ## 3. SharePoint (y OneDrive empresarial)
 
 ```yaml
@@ -87,3 +95,36 @@ remota a `data/aterrizaje/<pipeline_id>/` con un nombre fijo por fuente:
   creyendo que son nuevos.
 
 Prueba manual de las descargas: `python -m src.extraccion`.
+
+## 5. Encabezados distintos entre fuentes
+
+Cuando las fuentes usan plantillas distintas (p. ej. un año con otros encabezados),
+el esquema las unifica sin código:
+
+```yaml
+esquema:
+  columnas:
+    - nombre: "clinica"
+      tipo: "texto"
+      alias: ["Clínica", "Centro"]          # cualquiera de los dos encabezados
+    - nombre: "fecha"
+      tipo: "fecha"
+      alias: ["Fecha", "Fecha y Hora"]
+      formato: ["%d/%m/%Y", "%d/%m/%Y %H:%M"]  # día/mes; se prueban en orden
+    - nombre: "incidencia_clinica"
+      tipo: "booleano"
+      alias: ["Incidencias en Clínica*"]    # * = encabezados largos
+    - nombre: "peso_kg"
+      tipo: "entero"
+      obligatoria: false
+      puede_faltar: true                    # hay fuentes que no la traen: queda vacía
+```
+
+- Los encabezados se comparan sin tildes, mayúsculas, espacios repetidos ni guiones bajos.
+- Si dos encabezados de una fuente corresponden a la misma columna, o falta una columna
+  que no puede faltar, la ejecución falla y dice cuál: nunca carga datos mal ubicados.
+- Sin `formato`, una fecha como `05/03/2025` se interpreta como mes/día: declárelo
+  siempre que la fuente use día/mes.
+
+Ejemplo completo: `pipelines/anestesia/config.yaml`.
+

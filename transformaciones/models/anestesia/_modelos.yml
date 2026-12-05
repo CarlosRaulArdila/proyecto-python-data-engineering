@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: anestesia__fct_procedimientos
+    description: "Hechos del pipeline anestesia: un registro por clave de negocio."
+    columns:
+      - name: procedimientos_key
+        description: '{{ doc("clave_sustituta") }} Clave natural: registro_id, origen.'
+        tests: [unique, not_null]
+      - name: fecha_key
+        description: '{{ doc("fecha_key") }}'
+        tests:
+          - relationships: {arguments: {to: ref('anestesia__dim_fecha'), field: fecha_key}}
+
+  - name: anestesia__dim_fecha
+    description: '{{ doc("dim_fecha") }}'
+    columns:
+      - name: fecha_key
+        description: '{{ doc("fecha_key") }}'
+        tests: [unique, not_null]

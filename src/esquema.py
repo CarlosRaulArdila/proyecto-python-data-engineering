@@ -20,10 +20,30 @@ Ejemplo en config.yaml:
           derivada: true      # la añade el pipeline, no viene en la fuente
 
 Tipos admitidos: texto, entero, decimal, fecha, booleano.
+
+Fuentes con encabezados distintos (p. ej. un año con otra plantilla):
+
+        - nombre: "clinica"
+          tipo: "texto"
+          alias: ["Clínica", "Centro"]     # encabezados posibles en el origen
+        - nombre: "fecha"
+          tipo: "fecha"
+          alias: ["Fecha", "Fecha y Hora"]
+          formato: ["%d/%m/%Y", "%d/%m/%Y %H:%M"]   # día/mes; se prueban en orden
+        - nombre: "peso"
+          tipo: "entero"
+          obligatoria: false
+          puede_faltar: true               # hay fuentes que no traen la columna
+
+Los encabezados se comparan sin tildes, mayúsculas ni espacios repetidos, y un
+alias puede terminar en * para encabezados largos ("Incidencias en Clínica*").
 """
 
 import logging
+import re
+import unicodedata
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 
 import pandas as pd
 
@@ -42,6 +62,9 @@ CLAVES_COLUMNA = {
     "longitud_max",
     "descripcion",
     "seudonimizar",
+    "alias",
+    "puede_faltar",
+    "formato",
 }
 
 # Longitud de un seudónimo HMAC-SHA256 en hexadecimal (src/seudonimizacion.py)
@@ -58,6 +81,28 @@ class Columna:
     descripcion: str | None = None
     etiqueta: str | None = None  # nombre legible para los mensajes de validación
     seudonimizar: bool = False   # se guarda como seudónimo HMAC (datos personales)
+    alias: tuple[str, ...] = ()  # otros encabezados posibles en el origen
+    puede_faltar: bool = False   # una fuente puede no traer la columna (queda vacía)
+    formato: tuple[str, ...] = ()  # formatos de fecha (strftime), en orden
+
+    def a_fecha(self, serie: pd.Series) -> pd.Series:
+        """Convierte a fecha con los formatos declarados (NaT si ninguno sirve)."""
+        if not self.formato:
+            return pd.to_datetime(serie, errors="coerce")
+        texto = serie.astype("string").str.strip()
+        resultado = pd.Series(pd.NaT, index=serie.index, dtype="datetime64[ns]")
+        for formato in self.formato:
+            faltan = resultado.isna()
+            if not faltan.any():
+                break
+            resultado[faltan] = pd.to_datetime(texto[faltan], format=formato, errors="coerce")
+        return resultado
+
+
+def normalizar_encabezado(texto: str) -> str:
+    """'  Técnica  Anestésica ' -> 'tecnica anestesica' (sin tildes ni espacios repetidos)."""
+    sin_tildes = unicodedata.normalize("NFKD", str(texto)).encode("ascii", "ignore").decode()
+    return re.sub(r"[\s_]+", " ", sin_tildes).strip().casefold()
 
 
 @dataclass(frozen=True)
@@ -106,14 +151,55 @@ class Esquema:
     # Verificaciones
     # ---------------------------------------------------------------
 
-    def ajustar_columnas_fuente(self, df: pd.DataFrame, origen: str) -> pd.DataFrame:
+    @property
+    def usa_alias(self) -> bool:
+        return any(c.alias for c in self.columnas)
+
+    def mapa_encabezados(self, encabezados, origen: str = "") -> dict[str, str]:
         """
-        Comprueba que una fuente tenga todas las columnas del esquema
-        (salvo las derivadas) y descarta, avisando, las que sobran.
-        Devuelve las columnas en el orden del esquema.
+        {encabezado del origen: columna del esquema}. Una columna coincide con su
+        propio nombre o con uno de sus alias (comparados sin tildes, mayúsculas ni
+        espacios repetidos; un alias con * admite el resto del texto).
         """
 
-        faltantes = [c for c in self.de_fuente if c not in df.columns]
+        mapa: dict[str, str] = {}
+        for columna in self.columnas:
+            if columna.derivada:
+                continue
+            patrones = [normalizar_encabezado(p) for p in (columna.nombre, *columna.alias)]
+            coincidentes = [
+                e for e in encabezados
+                if any(fnmatchcase(normalizar_encabezado(e), p) for p in patrones)
+            ]
+            if len(coincidentes) > 1:
+                raise ValueError(
+                    f"En la fuente '{origen}', varios encabezados corresponden a la columna "
+                    f"'{columna.nombre}': {coincidentes}. Ajuste sus alias."
+                )
+            for encabezado in coincidentes:
+                if encabezado in mapa:
+                    raise ValueError(
+                        f"En la fuente '{origen}', el encabezado '{encabezado}' corresponde a "
+                        f"'{mapa[encabezado]}' y a '{columna.nombre}'. Ajuste sus alias."
+                    )
+                mapa[encabezado] = columna.nombre
+        return mapa
+
+    def ajustar_columnas_fuente(self, df: pd.DataFrame, origen: str) -> pd.DataFrame:
+        """
+        Renombra los encabezados del origen a las columnas del esquema (nombre o
+        alias), comprueba que estén todas (salvo derivadas y las que pueden faltar)
+        y descarta, avisando, las que sobran. Devuelve las columnas en el orden
+        del esquema.
+        """
+
+        mapa = self.mapa_encabezados(list(df.columns), origen)
+        df = df.rename(columns=mapa)
+
+        faltantes = [
+            c.nombre for c in self.columnas
+            if not c.derivada and not c.puede_faltar and c.nombre not in df.columns
+        ]
 
         if faltantes:
             raise ValueError(
@@ -131,7 +217,11 @@ class Esquema:
                 sobrantes,
             )
 
-        return df[self.de_fuente]
+        ausentes = [c for c in self.de_fuente if c not in df.columns]
+        if ausentes:
+            logger.info("La fuente '%s' no trae %s: quedan vacías.", origen, ausentes)
+
+        return df.reindex(columns=self.de_fuente)
 
     def validar_clave(self, clave: list[str]) -> None:
         faltantes = [c for c in clave if c not in self.nombres]
@@ -159,16 +249,26 @@ class Esquema:
 
             serie = df[columna.nombre]
 
+            vacio = serie.isna() | serie.astype(str).str.strip().eq("")
+
             if columna.tipo == "fecha":
-                df[columna.nombre] = pd.to_datetime(serie).dt.date
+                convertida = columna.a_fecha(serie.where(~vacio)).dt.date
             elif columna.tipo == "entero":
-                df[columna.nombre] = pd.to_numeric(serie).astype("int64")
+                convertida = pd.to_numeric(serie.where(~vacio)).astype("Int64")
             elif columna.tipo == "decimal":
-                df[columna.nombre] = pd.to_numeric(serie).astype("float64")
+                convertida = pd.to_numeric(serie.where(~vacio)).astype("float64")
             elif columna.tipo == "booleano":
-                df[columna.nombre] = serie.map(_a_booleano)
+                convertida = serie.where(~vacio).map(_a_booleano)
             else:
-                df[columna.nombre] = serie.astype(str)
+                convertida = serie.astype(str)
+
+            if vacio.any():
+                # Un valor vacío se guarda como NULL (nunca como "nan" ni NaT)
+                convertida = convertida.astype(object).where(~vacio, None)
+            elif columna.tipo == "entero":
+                convertida = convertida.astype("int64")
+
+            df[columna.nombre] = convertida
 
         return df
 
@@ -176,6 +276,8 @@ class Esquema:
 def _a_booleano(valor):
     if isinstance(valor, bool):
         return valor
+    if valor is None or (isinstance(valor, float) and pd.isna(valor)) or valor is pd.NA:
+        return None
 
     texto = str(valor).strip().lower()
 
@@ -235,6 +337,31 @@ def construir_esquema(definicion: dict) -> Esquema:
                     f"{LONGITUD_SEUDONIMO} caracteres): su longitud_max debe ser al menos "
                     f"{LONGITUD_SEUDONIMO}, y la columna de la tabla también."
                 )
+
+        for clave in ("alias", "formato"):
+            valor = item.get(clave)
+            if valor is None:
+                continue
+            if isinstance(valor, str):
+                valor = [valor]
+            if not isinstance(valor, list) or not all(isinstance(v, str) and v for v in valor):
+                raise ValueError(
+                    f"'{clave}' de la columna '{item['nombre']}' debe ser un texto "
+                    "o una lista de textos."
+                )
+            item = {**item, clave: tuple(valor)}
+
+        if item.get("formato") and item["tipo"] != "fecha":
+            raise ValueError(
+                f"La columna '{item['nombre']}' tiene 'formato', que solo se admite "
+                "en columnas de tipo fecha."
+            )
+
+        if item.get("puede_faltar") and item.get("obligatoria", True):
+            raise ValueError(
+                f"La columna '{item['nombre']}' tiene 'puede_faltar: true': debe ser "
+                "'obligatoria: false' (en las fuentes que no la traen queda vacía)."
+            )
 
         vistos.add(item["nombre"])
         columnas.append(Columna(**item))
