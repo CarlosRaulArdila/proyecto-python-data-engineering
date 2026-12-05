@@ -5,6 +5,12 @@ y versionado semántico.
 
 ## [Sin publicar]
 
+### Añadido
+- Vista `vw_etl_rechazos_pendientes`: solo los rechazos de la última vez que se procesó
+  cada fuente (lo que falta corregir); al corregir y reprocesar desaparecen. El
+  historial sigue en `etl_rechazos` / `vw_etl_rechazos_resumen`. Incluida en la
+  plantilla de pipelines nuevos y en `anestesia` (migración V007).
+
 ### Corregido
 - Airflow: margen de 60 s en la validación de los tokens de las tareas
   (`AIRFLOW__API_AUTH__JWT_LEEWAY`). Un salto del reloj de WSL hizo que el api-server

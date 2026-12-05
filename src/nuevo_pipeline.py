@@ -154,7 +154,7 @@ def migracion_permisos(config: dict, usuario: str, nombre: str) -> str:
     vistas = ", ".join(
         f"{{{{esquema}}}}.{v}" for v in
         ("vw_etl_salud", "vw_etl_ejecuciones", "vw_etl_calidad_diaria",
-         "vw_etl_rechazos_resumen", "vw_etl_linaje")
+         "vw_etl_rechazos_resumen", "vw_etl_rechazos_pendientes", "vw_etl_linaje")
     )
     ordenes = [
         "GRANT USAGE ON SCHEMA {{esquema}} TO %(u)s",

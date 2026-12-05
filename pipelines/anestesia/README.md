@@ -49,6 +49,11 @@ formato hh:mm. Un registro que no cumple no se carga: queda en
 `anestesia.etl_rechazos` con el motivo, para corregirlo en la hoja (en la siguiente
 ejecución entra solo). Se avisa por correo si se rechaza más del 10 %.
 
+| Para ver | Consulta |
+|---|---|
+| **Qué falta corregir** | `SELECT fuente, registro->>'registro_id' AS id, tipo, motivo FROM anestesia.vw_etl_rechazos_pendientes;` |
+| Historial de rechazos (auditoría) | `SELECT * FROM anestesia.vw_etl_rechazos_resumen;` |
+
 ## Cambios en el contrato
 
 Edite `config.yaml`. V005 (la tabla) ya está aplicada: una columna nueva va en una
