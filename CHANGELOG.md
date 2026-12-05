@@ -5,6 +5,11 @@ y versionado semántico.
 
 ## [Sin publicar]
 
+### Corregido
+- Airflow: margen de 60 s en la validación de los tokens de las tareas
+  (`AIRFLOW__API_AUTH__JWT_LEEWAY`). Un salto del reloj de WSL hizo que el api-server
+  rechazara una tarea ("The token is not yet valid (iat)") y su alerta por correo.
+
 ## [4.1.1] - 2026-12-05 - Fechas mal digitadas y arranque con WSL
 
 ### Corregido

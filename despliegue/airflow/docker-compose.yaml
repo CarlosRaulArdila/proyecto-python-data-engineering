@@ -27,6 +27,9 @@ x-airflow-common: &airflow-common
     # Airflow 3: las tareas hablan con el api-server (Execution API) firmadas con JWT
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    # El reloj de WSL puede saltar unos segundos (p. ej. al volver de suspensión) y el
+    # api-server rechazaba el token de la tarea ("not yet valid (iat)"). 60 s de margen.
+    AIRFLOW__API_AUTH__JWT_LEEWAY: "60"
     AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY}
     AIRFLOW__API__BASE_URL: http://localhost:8080
     # Usuarios con contraseña cifrada (los de Airflow 2 se conservan)
